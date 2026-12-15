@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-cream: #FFF0DE;
+  --bg-paper: #FFF8EF;
+  --bg-deep-cream: #F2DEC6;
+  --border-warm: #E3CBB1;
+  --cocoa: #694A47;
+  --cocoa-deep: #4A3230;
+  --cocoa-muted: #8A6A66;
+  --mint: #D0F8FF;
+  --mint-border: #96C1C5;
+  --mint-ink: #1E5B63;
+  --amber-star: #D98A2B;
+  --alert-ink: #B84A39;
+  --alert-bg: #FCE8E4;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cream: var(--bg-cream);
+  --color-paper: var(--bg-paper);
+  --color-deep-cream: var(--bg-deep-cream);
+  --color-warm-border: var(--border-warm);
+  --color-cocoa: var(--cocoa);
+  --color-cocoa-deep: var(--cocoa-deep);
+  --color-cocoa-muted: var(--cocoa-muted);
+  --color-mint: var(--mint);
+  --color-mint-border: var(--mint-border);
+  --color-mint-ink: var(--mint-ink);
+  --color-amber-star: var(--amber-star);
+  --color-alert-ink: var(--alert-ink);
+  --color-alert-bg: var(--alert-bg);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-cream);
+  color: var(--cocoa);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Subtle vintage paper grain dot pattern for hero and featured sections */
+.bg-paper-dots {
+  background-image: radial-gradient(rgba(105, 74, 71, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F2DEC6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #8A6A66;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #694A47;
 }

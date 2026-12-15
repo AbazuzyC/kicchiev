@@ -1,0 +1,695 @@
+[
+  {
+    "id": "senja-di-pelabuhan-sunda",
+    "title": "Senja di Pelabuhan Sunda",
+    "subtitle": "Kisah Para Penjaga Mercusuar dan Arsip Laut Nusantara",
+    "author": "Ayu Larasati",
+    "publisher": "Pustaka Aksara Nusantara",
+    "year": 2024,
+    "eisbn": "978-623-4102-11-4",
+    "category": "Fiksi & Sastra",
+    "pages": 248,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Di ujung dermaga tua Sunda Kelapa, seorang pengarsip muda menemukan buku catatan harian penjaga mercusuar dari awal abad ke-20. Setiap halaman membuka jaringan surat, peta rute rempah, dan janji yang tertunda antar generasi pelaut.",
+    "pdfUrl": "/pdfs/senja-di-pelabuhan-sunda.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "wave"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Lentera di Atas Menara Besi",
+        "paragraphs": [
+          "Angin barat membawa aroma garam dan kayu jati basah ke beranda ruang arsip pelabuhan. Raka merapikan tumpukan map berdebu ketika sebuah sampul kulit berwarna cokelat tua terjatuh di dekat kakinya. Di sampulnya tertera tahun 1928 dengan tinta biru yang mulai memudar.",
+          "Catatan itu bukan sekadar daftar kapal yang merapat, melainkan kumpulan pengamatan tentang warna langit sebelum badai, nama-nama nahkoda dari Makassar dan Gresik, serta sketsa kecil pelabuhan saat senja turun."
+        ]
+      },
+      {
+        "title": "Bab 2: Peta Tanpa Garis Batas",
+        "paragraphs": [
+          "Pada halaman tengah terselip selembar kertas kalkir yang memuat jalur pelayaran rakyat. Garis putus-putus menghubungkan teluk-teluk kecil yang kini tak lagi tercatat pada peta modern.",
+          "Nadia, pustakawan senior yang mendampingi penelitian itu, menyadari bahwa tulisan tangan di tepi peta sama persis dengan surat-surat tua yang disimpan di museum kota."
+        ]
+      },
+      {
+        "title": "Bab 3: Surat untuk Penjaga Berikutnya",
+        "paragraphs": [
+          "Menjelang malam, suara klakson kapal barang menggema dari kejauhan. Mereka menutup buku catatan dengan hati-hati, sadar bahwa menjaga ingatan sebuah kota sama pentingnya dengan membangun dermaga baru.",
+          "Esok paginya, daftar pustaka digital mulai disusun agar siapa pun dapat membaca kembali kisah laut yang hampir terlupakan itu."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arsitektur-web-modern",
+    "title": "Arsitektur Web Modern",
+    "subtitle": "Panduan Praktis Sistem Terdistribusi, Antarmuka Cepat, dan Skalabilitas",
+    "author": "Dr. Hendra Wijaya",
+    "publisher": "Informatika Cendekia Press",
+    "year": 2025,
+    "eisbn": "978-623-7814-05-9",
+    "category": "Teknologi & Komputer",
+    "pages": 320,
+    "language": "Indonesia",
+    "totalCopies": 2,
+    "synopsis": "Membahas fondasi rekayasa aplikasi web masa kini mulai dari rendering hibrida, manajemen state yang tangguh, strategi caching berlapis, hingga observabilitas untuk tim pengembang produk digital di Indonesia.",
+    "pdfUrl": "/pdfs/arsitektur-web-modern.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#2B4A4F",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "grid"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Anatomi Aplikasi Web Masa Kini",
+        "paragraphs": [
+          "Pengalaman pengguna yang responsif lahir dari keselarasan antara arsitektur server, pengiriman aset statis, dan kejelasan alur data di sisi peramban. Pengembang tidak lagi cukup sekadar membuat halaman tampil baik, tetapi juga harus menjaga latensi tetap rendah di jaringan seluler.",
+          "Pendekatan komponen hibrida memisahkan bagian antarmuka yang stabil dengan bagian interaktif yang membutuhkan pembaruan langsung."
+        ]
+      },
+      {
+        "title": "Bab 2: Strategi Caching dan Konsistensi Data",
+        "paragraphs": [
+          "Setiap lapisan penyimpanan memiliki peran unik: cache peramban menyimpan aset statis, edge network mempercepat distribusi konten global, dan basis data menjaga integritas transaksi utama.",
+          "Kunci dari sistem yang andal adalah menentukan batas waktu kedaluwarsa data secara sadar agar pengguna selalu melihat informasi yang akurat."
+        ]
+      },
+      {
+        "title": "Bab 3: Ketahanan, Pengujian, dan Observabilitas",
+        "paragraphs": [
+          "Aplikasi yang sehat dilengkapi pencatatan metrik waktu muat, pelacakan kesalahan secara terstruktur, serta skenario pengujian otomatis untuk alur kritis seperti autentikasi dan peminjaman sumber daya.",
+          "Dengan disiplin rekayasa tersebut, tim kecil sekalipun mampu memelihara layanan digital berskala ratusan ribu pembaca."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "jejak-rempah-maluku",
+    "title": "Jejak Rempah dari Timur",
+    "subtitle": "Sejarah Maritim Banda, Ternate, dan Jaringan Perdagangan Dunia",
+    "author": "Prof. Ratna Maheswari",
+    "publisher": "Balai Pustaka Sejarah",
+    "year": 2023,
+    "eisbn": "978-623-5521-42-8",
+    "category": "Sejarah & Budaya",
+    "pages": 294,
+    "language": "Indonesia",
+    "totalCopies": 2,
+    "synopsis": "Menelusuri bagaimana cengkih dan pala dari kepulauan timur menggerakkan jalur perdagangan lintas benua, membentuk kota-kota pelabuhan kosmopolitan, dan mewariskan tradisi kuliner serta bahasa yang kaya.",
+    "pdfUrl": "/pdfs/jejak-rempah-maluku.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#5A3D31",
+      "accent": "#96C1C5",
+      "ink": "#FFF0DE",
+      "pattern": "celestial"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Pulau-Pulau Wangi di Ujung Horizon",
+        "paragraphs": [
+          "Berabad-abad sebelum kompas baja ditemukan, para pelaut Nusantara telah membaca arah angin muson untuk membawa cengkih dari Ternate dan pala dari Banda menuju Malaka serta Teluk Persia.",
+          "Setiap musim panen, pelabuhan kecil berubah menjadi pasar terbuka tempat pedagang dari Jawa, Tiongkok, Arab, dan Gujarat bertukar kain tenun, keramik, serta pengetahuan navigasi."
+        ]
+      },
+      {
+        "title": "Bab 2: Kota Pelabuhan dan Pertemuan Budaya",
+        "paragraphs": [
+          "Perdagangan rempah tidak hanya memindahkan komoditas, tetapi juga mempertemukan teknik bangunan, alat musik petik, dan kosa kata serapan yang masih hidup dalam percakapan sehari-hari.",
+          "Benteng batu karang di tepi pantai menjadi saksi bagaimana masyarakat lokal bernegosiasi, bertahan, dan merawat identitas maritimnya."
+        ]
+      },
+      {
+        "title": "Bab 3: Warisan Rempah di Meja Makan Modern",
+        "paragraphs": [
+          "Dari dapur keluarga hingga penelitian botani masa kini, rempah tetap menjadi penanda ingatan kolektif kepulauan. Mempelajari sejarahnya membantu kita memahami hubungan erat antara ekologi, ekonomi, dan kebudayaan."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ekonomi-kreator-lokal",
+    "title": "Ekonomi Kreator & UMKM Digital",
+    "subtitle": "Model Bisnis Berkelanjutan untuk Penulis, Desainer, dan Studio Independen",
+    "author": "Dimas Prasetyo",
+    "publisher": "Garuda Niaga Publishing",
+    "year": 2025,
+    "eisbn": "978-623-9012-77-1",
+    "category": "Bisnis & Ekonomi",
+    "pages": 216,
+    "language": "Indonesia",
+    "totalCopies": 4,
+    "synopsis": "Studi kasus nyata tentang bagaimana studio kreatif, penerbit indie, dan pelaku UMKM membangun komunitas pembaca setia, mengelola arus kas, serta merancang produk digital tanpa bergantung pada algoritma semata.",
+    "pdfUrl": "/pdfs/ekonomi-kreator-lokal.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#D0F8FF",
+      "ink": "#FFF8EF",
+      "pattern": "arch"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Dari Hobi Menjadi Nilai Ekonomi",
+        "paragraphs": [
+          "Ekonomi kreator di Indonesia tumbuh pesat seiring murahnya alat produksi digital dan kemudahan pembayaran instan. Namun tantangan terbesar bukan pada langkah pertama, melainkan menjaga keberlanjutan karya selama bertahun-tahun.",
+          "Kreator yang bertahan umumnya memahami masalah spesifik audiensnya dan membangun katalog karya yang saling melengkapi."
+        ]
+      },
+      {
+        "title": "Bab 2: Diversifikasi Pendapatan dan Komunitas",
+        "paragraphs": [
+          "Mengandalkan satu sumber pemasukan membuat usaha rentan terhadap perubahan kebijakan platform. Membagi jalur pendapatan ke produk fisik, langganan buletin, lokakarya, dan lisensi karya memberi ruang bernapas bagi tim kecil."
+        ]
+      },
+      {
+        "title": "Bab 3: Tata Kelola Keuangan Studio Kecil",
+        "paragraphs": [
+          "Pemisahan rekening usaha, pencatatan biaya produksi bulanan, serta penyisihan dana cadangan adalah fondasi sederhana yang sering diabaikan. Disiplin ini memungkinkan pelaku UMKM berinovasi dengan tenang."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kosmologi-langit-tropis",
+    "title": "Kosmologi Langit Tropis",
+    "subtitle": "Pengantar Astronomi Observasional untuk Pembaca Umum",
+    "author": "Dr. Nadira Sekar",
+    "publisher": "Lembaga Sains Semesta",
+    "year": 2024,
+    "eisbn": "978-623-3190-88-3",
+    "category": "Sains & Pengetahuan",
+    "pages": 264,
+    "language": "Indonesia",
+    "totalCopies": 1,
+    "synopsis": "Mengajak pembaca mengamati rasi bintang di garis khatulistiwa, memahami siklus gerhana, cara kerja teleskop radio modern, dan bagaimana ilmuwan memetakan eksoplanet dari observatorium di belahan bumi selatan.",
+    "pdfUrl": "/pdfs/kosmologi-langit-tropis.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#3A3142",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "celestial"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Keistimewaan Pengamatan dari Khatulistiwa",
+        "paragraphs": [
+          "Berada di sekitar garis khatulistiwa memberi keuntungan langka bagi pengamat langit di Indonesia: hampir seluruh belahan langit utara maupun selatan dapat disaksikan sepanjang tahun.",
+          "Dari rasi Pari di selatan hingga gugus Pleiades di utara, langit tropis telah menjadi penunjuk musim tanam dan pelayaran sejak masa lampau."
+        ]
+      },
+      {
+        "title": "Bab 2: Cahaya sebagai Pembawa Pesan Jarak Jauh",
+        "paragraphs": [
+          "Setiap cahaya bintang yang menyentuh lensa teleskop sesungguhnya membawa kisah dari masa lalu. Spektrum warna mengungkapkan suhu permukaan, komposisi unsur kimia, hingga kecepatan gerak sebuah galaksi."
+        ]
+      },
+      {
+        "title": "Bab 3: Menjelajah Dunia di Luar Tata Surya",
+        "paragraphs": [
+          "Metode transit dan kecepatan radial memungkinkan astronom mendeteksi ribuan planet di sekitar bintang lain. Pencarian planet layak huni mendorong kemajuan sensor optik dan analisis data berskala besar."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seni-fokus-di-era-bising",
+    "title": "Seni Fokus di Era Bising",
+    "subtitle": "Merawat Perhatian, Kebiasaan Membaca Dalam, dan Ritme Kerja Tenang",
+    "author": "Bagus Santoso",
+    "publisher": "Ruang Hening Aksara",
+    "year": 2026,
+    "eisbn": "978-623-6120-19-0",
+    "category": "Pengembangan Diri",
+    "pages": 198,
+    "language": "Indonesia",
+    "totalCopies": 5,
+    "synopsis": "Buku panduan praktis untuk merebut kembali rentang perhatian di tengah banjir notifikasi. Berisi eksperimen 30 hari membaca buku utuh, teknik catatan ringkas, dan penataan jadwal harian yang manusiawi.",
+    "pdfUrl": "/pdfs/seni-fokus-di-era-bising.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#4A615B",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "botanical"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Mengapa Perhatian Terpecah Begitu Cepat",
+        "paragraphs": [
+          "Setiap kali kita berpindah dari satu tab ke pesan singkat lain, otak membutuhkan jeda pemulihan sebelum dapat kembali menyelami gagasan yang utuh. Kebiasaan tergesa membuat membaca satu bab terasa melelahkan.",
+          "Melatih fokus bukan tentang memaksa diri bekerja tanpa henti, melainkan menciptakan batas ruang yang jelas."
+        ]
+      },
+      {
+        "title": "Bab 2: Ritual Membaca Tiga Puluh Menit",
+        "paragraphs": [
+          "Menyediakan tiga puluh menit setiap pagi tanpa layar ponsel mampu mengembalikan kenikmatan membaca perlahan. Catat satu kalimat yang paling berkesan di buku tulis kecil setelah selesai."
+        ]
+      },
+      {
+        "title": "Bab 3: Merancang Lingkungan yang Mendukung Tenang",
+        "paragraphs": [
+          "Meja yang rapi, pencahayaan hangat, serta pilihan bacaan yang jelas membuat pikiran mudah masuk ke mode mendalam. Konsistensi kecil setiap hari jauh lebih ampuh daripada target besar yang hanya bertahan sepekan."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "logika-sehari-hari",
+    "title": "Logika & Nalar Sehari-Hari",
+    "subtitle": "Mengenali Sesat Pikir, Membaca Data Media, dan Berdialog dengan Jernih",
+    "author": "Siti Aminah, M.Hum.",
+    "publisher": "Pustaka Pikir Merdeka",
+    "year": 2022,
+    "eisbn": "978-623-2409-33-5",
+    "category": "Filsafat & Psikologi",
+    "pages": 232,
+    "language": "Indonesia",
+    "totalCopies": 2,
+    "synopsis": "Pengenalan berpikir kritis yang membumi dengan contoh perdebatan publik, judul berita, grafik statistik populer, dan cara menyusun argumen yang adil tanpa jatuh pada emosi sesaat.",
+    "pdfUrl": "/pdfs/logika-sehari-hari.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#96C1C5",
+      "ink": "#FFF0DE",
+      "pattern": "geometric"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Premis, Kesimpulan, dan Asumsi Tersembunyi",
+        "paragraphs": [
+          "Sebagian besar kesalahpahaman dalam diskusi terjadi bukan karena salah hitung, melainkan karena masing-masing pihak berangkat dari asumsi yang tidak pernah diucapkan secara terbuka.",
+          "Memeriksa premis membantu kita membedakan antara fakta lapangan, penafsiran, dan opini pribadi."
+        ]
+      },
+      {
+        "title": "Bab 2: Jebakan Statistik dan Korelasi Semu",
+        "paragraphs": [
+          "Dua kejadian yang naik bersamaan di grafik belum tentu memiliki hubungan sebab-akibat. Membaca ukuran sampel serta konteks waktu adalah langkah pertama sebelum membagikan klaim apa pun."
+        ]
+      },
+      {
+        "title": "Bab 3: Etika Berbeda Pendapat",
+        "paragraphs": [
+          "Tujuan utama berdialog bukanlah mengalahkan lawan bicara, melainkan menemukan pemahaman yang lebih mendekati kebenaran bersama-sama."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tipografi-editorial-indonesia",
+    "title": "Tipografi Editorial Nusantara",
+    "subtitle": "Harmoni Huruf Serif, Grid Majalah, dan Identitas Buku Cetak hingga Digital",
+    "author": "Kevin Halim",
+    "publisher": "Studio Bentuk Aksara",
+    "year": 2024,
+    "eisbn": "978-623-8840-61-7",
+    "category": "Desain & Seni",
+    "pages": 184,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Membahas prinsip pemilihan pasangan huruf, ritme spasi vertikal, komposisi sampul buku bergaya vintage modern, serta adaptasi sistem grid editorial agar tetap nyaman dibaca di layar ponsel maupun desktop.",
+    "pdfUrl": "/pdfs/tipografi-editorial-indonesia.pdf",
+    "featured": true,
+    "coverTheme": {
+      "bg": "#4F3735",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "arch"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Suara di Balik Bentuk Huruf",
+        "paragraphs": [
+          "Setiap jenis huruf memiliki watak historis dan emosional. Huruf serif dengan kontras lengkung yang lembut menghadirkan rasa hangat layaknya halaman buku sastra, sementara sans-serif geometris memberi kejelasan pada antarmuka navigasi.",
+          "Menggabungkan keduanya secara seimbang menciptakan hierarki visual yang terasa alami bagi mata pembaca."
+        ]
+      },
+      {
+        "title": "Bab 2: Proporsi Margin, Kolom, dan Jeda Kosong",
+        "paragraphs": [
+          "Ruang kosong di sekitar paragraf bukanlah halaman yang terbuang, melainkan tempat mata beristirahat. Panjang baris ideal antara 55 hingga 75 karakter menjaga alur baca tetap lancar."
+        ]
+      },
+      {
+        "title": "Bab 3: Palet Hangat dan Aksen Kontras",
+        "paragraphs": [
+          "Latar krem lembut mengurangi silau layar dibandingkan putih murni, sementara warna aksen cerah membantu penanda status seperti ketersediaan koleksi atau posisi antrean langsung terlihat tanpa mengganggu teks utama."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kecerdasan-buatan-untuk-pustaka",
+    "title": "AI & Kurasi Pengetahuan",
+    "subtitle": "Pemanfaatan Pemrosesan Bahasa untuk Katalog Perpustakaan Modern",
+    "author": "Rizky Darmawan",
+    "publisher": "Informatika Cendekia Press",
+    "year": 2026,
+    "eisbn": "978-623-7814-92-9",
+    "category": "Teknologi & Komputer",
+    "pages": 276,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Menjelaskan bagaimana perpustakaan digital memadukan pencarian kata kunci klasik dengan pencarian semantik, rekomendasi topik bacaan, serta ringkasan metadata otomatis dengan tetap menjaga etika hak cipta.",
+    "pdfUrl": "/pdfs/kecerdasan-buatan-untuk-pustaka.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#27444A",
+      "accent": "#D0F8FF",
+      "ink": "#FFF8EF",
+      "pattern": "grid"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Evolusi Katalog Kartu ke Pencarian Cerdas",
+        "paragraphs": [
+          "Dahulu pembaca harus menghafal nama pengarang atau nomor klasifikasi di laci kartu kayu. Kini mesin pencari mampu memahami maksud pertanyaan umum dan mencocokkannya dengan judul, topik, maupun EISBN.",
+          "Peningkatan ini membuat koleksi tersembunyi di rak digital lebih mudah ditemukan oleh pelajar dan peneliti."
+        ]
+      },
+      {
+        "title": "Bab 2: Merancang Rekomendasi yang Adil",
+        "paragraphs": [
+          "Sistem rekomendasi yang baik tidak hanya mendorong buku paling populer, melainkan turut memperkenalkan karya penulis daerah dan terbitan baru yang relevan dengan minat pembaca."
+        ]
+      },
+      {
+        "title": "Bab 3: Peran Pustakawan di Tengah Otomasi",
+        "paragraphs": [
+          "Teknologi membantu mempercepat pengindeksan, tetapi kepekaan kurator manusia tetap dibutuhkan untuk memverifikasi keakuratan sumber dan merawat kualitas ulasan komunitas."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "catatan-kopi-gayo",
+    "title": "Catatan dari Kebun Kopi Gayo",
+    "subtitle": "Esai Perjalanan, Ekologi Dataran Tinggi, dan Kisah Para Petani",
+    "author": "Tariq Ramadhani",
+    "publisher": "Pustaka Aksara Nusantara",
+    "year": 2023,
+    "eisbn": "978-623-4102-54-1",
+    "category": "Fiksi & Sastra",
+    "pages": 204,
+    "language": "Indonesia",
+    "totalCopies": 4,
+    "synopsis": "Kumpulan esai naratif tentang kabut pagi di Takengon, proses pascapanen biji arabika, perubahan iklim yang dihadapi petani muda, serta kehangatan ruang seduh di sudut-sudut kota.",
+    "pdfUrl": "/pdfs/catatan-kopi-gayo.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#5D4238",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "botanical"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Kabut Pagi di Lereng Bukit",
+        "paragraphs": [
+          "Pukul enam pagi, embun masih menempel di daun lamtoro yang menjadi penaung alami pohon kopi. Para pemetik mulai memilih buah merah cerah dengan gerakan tangan yang terlatih.",
+          "Di balik secangkir kopi hangat yang tersaji di meja baca kota besar, ada perjalanan panjang pemilahan, fermentasi, dan penjemuran di bawah matahari dataran tinggi."
+        ]
+      },
+      {
+        "title": "Bab 2: Koperasi dan Harapan Generasi Baru",
+        "paragraphs": [
+          "Anak-anak petani yang pulang dari bangku kuliah mulai mencatat profil rasa setiap panen dan menjalin kemitraan langsung dengan kedai kopi independen."
+        ]
+      },
+      {
+        "title": "Bab 3: Secangkir Cerita di Ruang Baca",
+        "paragraphs": [
+          "Kopi dan buku selalu berbagi suasana yang sama: mengundang orang duduk lebih lama, mendengar dengan sabar, dan menikmati proses tanpa tergesa."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arsip-batavia-dan-kota-tua",
+    "title": "Arsip Kota Lama dan Jalan Daendels",
+    "subtitle": "Transformasi Tata Kota, Kanal, dan Kehidupan Warga Abad ke-19",
+    "author": "Dr. Bagaskara Putra",
+    "publisher": "Balai Pustaka Sejarah",
+    "year": 2021,
+    "eisbn": "978-623-5521-18-3",
+    "category": "Sejarah & Budaya",
+    "pages": 310,
+    "language": "Indonesia",
+    "totalCopies": 1,
+    "synopsis": "Rekonstruksi visual dan naratif perkembangan kota-kota pesisir utara Jawa dari era pos kereta kuda hingga hadirnya jalur trem dan stasiun besar, bersumber dari peta kolonial dan koran lokal.",
+    "pdfUrl": "/pdfs/arsip-batavia-dan-kota-tua.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#96C1C5",
+      "ink": "#FFF0DE",
+      "pattern": "arch"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Jalur Pos dan Jembatan Kayu",
+        "paragraphs": [
+          "Pembangunan jalan raya pos mengubah waktu tempuh antar kota pesisir dari hitungan minggu menjadi beberapa hari. Pos pergantian kuda tumbuh menjadi pasar, penginapan, dan pusat pertukaran berita.",
+          "Di sekelilingnya, arsitektur bangunan menyesuaikan diri dengan hujan tropis melalui teritisan lebar dan ventilasi tinggi."
+        ]
+      },
+      {
+        "title": "Bab 2: Lahirnya Ruang Publik dan Taman Kota",
+        "paragraphs": [
+          "Pada akhir abad kesembilan belas, surat kabar mulai melaporkan berdirinya taman bacaan, gedung pertunjukan, dan stasiun kereta api yang menghubungkan daerah pedalaman dengan pelabuhan."
+        ]
+      },
+      {
+        "title": "Bab 3: Merawat Bangunan Bersejarah Hari Ini",
+        "paragraphs": [
+          "Pelestarian kawasan kota lama bukan sekadar mengecat ulang fasad gedung, tetapi menghidupkan kembali fungsinya sebagai ruang komunitas, galeri, dan perpustakaan warga."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "matematika-di-balik-musik",
+    "title": "Matematika di Balik Nada & Gamelan",
+    "subtitle": "Eksplorasi Frekuensi, Rasio Harmoni, dan Pola Ritme Nusantara",
+    "author": "Larasati Nugroho",
+    "publisher": "Lembaga Sains Semesta",
+    "year": 2024,
+    "eisbn": "978-623-3190-44-9",
+    "category": "Sains & Pengetahuan",
+    "pages": 228,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Menjembatani dunia akustik dan seni musik melalui kisah rasio Pythagoras, sistem laras slendro dan pelog pada gamelan Jawa-Bali, hingga cara penyintesis suara modern membentuk gelombang harmonik.",
+    "pdfUrl": "/pdfs/matematika-di-balik-musik.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#355359",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "wave"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Getaran Senar dan Angka Sederhana",
+        "paragraphs": [
+          "Ketika seutas senar dipetik pada separuh panjangnya, telinga manusia mendengar nada yang terasa sama namun satu oktaf lebih tinggi. Hubungan rasio bilangan bulat kecil menjadi rahasia di balik suara yang selaras.",
+          "Prinsip fisika gelombang ini berlaku universal, baik pada gitar akustik maupun bilah perunggu yang ditempa pandai gong."
+        ]
+      },
+      {
+        "title": "Bab 2: Keunikan Laras Slendro dan Pelog",
+        "paragraphs": [
+          "Berbeda dengan tangga nada diatonis Barat yang seragam, setiap perangkat gamelan memiliki karakter penyetelan halus yang memberi warna getar khas ketika dimainkan bersama."
+        ]
+      },
+      {
+        "title": "Bab 3: Dari Akustik Ruang ke Audio Digital",
+        "paragraphs": [
+          "Transformasi Fourier memungkinkan komputer menguraikan rekaman orkestra menjadi komponen frekuensi individual, membuka jalan bagi restorasi arsip rekaman piringan hitam tua."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "psikologi-kebiasaan-baik",
+    "title": "Arsitektur Kebiasaan Kecil",
+    "subtitle": "Pendekatan Ilmiah Membentuk Rutinitas Belajar dan Berkarya",
+    "author": "Dr. Maya Kusuma",
+    "publisher": "Ruang Hening Aksara",
+    "year": 2025,
+    "eisbn": "978-623-6120-52-7",
+    "category": "Filsafat & Psikologi",
+    "pages": 240,
+    "language": "Indonesia",
+    "totalCopies": 2,
+    "synopsis": "Mengulas bagaimana isyarat lingkungan, umpan balik instan, dan identitas diri memengaruhi konsistensi perilaku manusia. Dilengkapi lembar kerja reflektif untuk pelajar, pekerja, dan pembelajar sepanjang hayat.",
+    "pdfUrl": "/pdfs/psikologi-kebiasaan-baik.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#D0F8FF",
+      "ink": "#FFF8EF",
+      "pattern": "geometric"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Mengapa Niat Saja Sering Gagal",
+        "paragraphs": [
+          "Motivasi bersifat fluktuatif, sedangkan kebiasaan berjalan di atas jalur otomatis otak. Merancang kebiasaan baru berarti menurunkan hambatan pada langkah pertama hingga terasa nyaris tanpa beban.",
+          "Menyiapkan buku di atas bantal sebelum tidur jauh lebih efektif daripada berjanji akan rajin membaca bulan depan."
+        ]
+      },
+      {
+        "title": "Bab 2: Kekuatan Aturan Dua Menit",
+        "paragraphs": [
+          "Memulai suatu aktivitas cukup dua menit setiap hari melatih identitas baru sebagai pembaca atau penulis. Setelah pijakan terbentuk, durasi dapat bertambah secara alami."
+        ]
+      },
+      {
+        "title": "Bab 3: Bangkit Setelah Hari yang Terlewat",
+        "paragraphs": [
+          "Konsistensi sejati tidak menuntut kesempurnaan tanpa jeda. Prinsip sederhananya adalah tidak melewatkan dua hari berturut-turut sehingga ritme tetap terjaga."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ilustrasi-botani-tropika",
+    "title": "Sketsa Flora & Ilustrasi Botani",
+    "subtitle": "Teknik Cat Air, Observasi Daun Tropis, dan Catatan Lapangan Seniman",
+    "author": "Nadia Saraswati",
+    "publisher": "Studio Bentuk Aksara",
+    "year": 2023,
+    "eisbn": "978-623-8840-29-7",
+    "category": "Desain & Seni",
+    "pages": 176,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Panduan visual memadukan ketelitian ilmiah dengan keindahan cat air dalam mendokumentasikan anggrek, pakis, dan tanaman obat pekarangan Indonesia.",
+    "pdfUrl": "/pdfs/ilustrasi-botani-tropika.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#3F5952",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "botanical"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Melihat Struktur Sebelum Menggambar",
+        "paragraphs": [
+          "Ilustrasi botani dimulai dari pengamatan tenang terhadap tulang daun, simpul batang, dan cara kelopak bunga menangkap cahaya pagi.",
+          "Garis pensil tipis membantu menetapkan proporsi sebelum sapuan warna pertama menyentuh kertas katun."
+        ]
+      },
+      {
+        "title": "Bab 2: Mencampur Hijau Tropis yang Alami",
+        "paragraphs": [
+          "Alih-alih memakai cat hijau langsung dari tabung, memadukan biru laut dengan kuning oker dan sedikit cokelat tanah menghasilkan gradasi dedaunan yang hidup."
+        ]
+      },
+      {
+        "title": "Bab 3: Membuat Jurnal Kebun Pribadi",
+        "paragraphs": [
+          "Mencatat tanggal mekar, lokasi temuan, dan nama lokal tumbuhan mengubah buku sketsa biasa menjadi arsip alam yang berharga."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "manajemen-keuangan-keluarga",
+    "title": "Kompas Keuangan Rumah Tangga",
+    "subtitle": "Dana Darurat, Proteksi Kesehatan, dan Investasi Jangka Panjang yang Tenang",
+    "author": "Fajar Adi Nugraha",
+    "publisher": "Garuda Niaga Publishing",
+    "year": 2025,
+    "eisbn": "978-623-9012-34-4",
+    "category": "Bisnis & Ekonomi",
+    "pages": 252,
+    "language": "Indonesia",
+    "totalCopies": 4,
+    "synopsis": "Panduan praktis mengatur anggaran bulanan keluarga muda di Indonesia tanpa rasa bersalah, lengkap dengan simulasi dana pendidikan anak, instrumen surat berharga negara, dan mitigasi risiko.",
+    "pdfUrl": "/pdfs/manajemen-keuangan-keluarga.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#694A47",
+      "accent": "#96C1C5",
+      "ink": "#FFF0DE",
+      "pattern": "grid"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Peta Arus Kas yang Jujur",
+        "paragraphs": [
+          "Mengelola keuangan tidak dimulai dari mencari imbal hasil tertinggi, melainkan mengenali ke mana pendapatan mengalir setiap bulan selama tiga bulan berturut-turut.",
+          "Anggaran yang sehat selalu menyediakan pos kebahagiaan kecil agar rencana tetap realistis dijalankan."
+        ]
+      },
+      {
+        "title": "Bab 2: Fondasi Dana Darurat dan Proteksi",
+        "paragraphs": [
+          "Dana darurat sebesar enam kali pengeluaran rutin berfungsi sebagai bantalan ketenangan ketika menghadapi perubahan pekerjaan atau kebutuhan mendesak."
+        ]
+      },
+      {
+        "title": "Bab 3: Menabung Otomatis untuk Tujuan Masa Depan",
+        "paragraphs": [
+          "Memisahkan tujuan jangka pendek, menengah, dan panjang mencegah dana pendidikan terpakai oleh fluktuasi pasar sesaat."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "panduan-literasi-karier-muda",
+    "title": "Navigasi Karier & Pembelajaran Mandiri",
+    "subtitle": "Membangun Portofolio Nyata, Jejaring Hangat, dan Ketangguhan Profesional",
+    "author": "Clara Putri",
+    "publisher": "Ruang Hening Aksara",
+    "year": 2026,
+    "eisbn": "978-623-6120-89-3",
+    "category": "Pengembangan Diri",
+    "pages": 212,
+    "language": "Indonesia",
+    "totalCopies": 3,
+    "synopsis": "Ditujukan bagi mahasiswa tingkat akhir dan profesional awal karier yang ingin merancang proyek portofolio bermakna, menulis komunikasi kerja yang jelas, serta menjaga kesehatan mental di dunia kerja.",
+    "pdfUrl": "/pdfs/panduan-literasi-karier-muda.pdf",
+    "featured": false,
+    "coverTheme": {
+      "bg": "#4F3735",
+      "accent": "#D0F8FF",
+      "ink": "#FFF0DE",
+      "pattern": "wave"
+    },
+    "chapters": [
+      {
+        "title": "Bab 1: Belajar Lewat Proyek Nyata",
+        "paragraphs": [
+          "Sertifikat kursus daring hanyalah awal. Perekrut dan kolaborator lebih tertarik melihat masalah apa yang pernah Anda pecahkan, keputusan apa yang diambil, serta pelajaran dari kegagalan kecil di tengah jalan.",
+          "Mendokumentasikan proses kerja secara terbuka membangun rekam jejak yang dapat diverifikasi."
+        ]
+      },
+      {
+        "title": "Bab 2: Komunikasi Jelas di Tim Terdistribusi",
+        "paragraphs": [
+          "Menulis ringkasan singkat sebelum rapat dan merangkum tindak lanjut sesudahnya menghemat banyak waktu seluruh tim."
+        ]
+      },
+      {
+        "title": "Bab 3: Menjaga Rasa Ingin Tahu Jangka Panjang",
+        "paragraphs": [
+          "Industri terus berubah cepat, tetapi kemampuan membaca dokumentasi dengan tekun dan berkolaborasi dengan empati tidak pernah usang."
+        ]
+      }
+    ]
+  }
+]
