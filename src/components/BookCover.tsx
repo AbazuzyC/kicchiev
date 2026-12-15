@@ -225,7 +225,7 @@ export function BookCover({ book, size = "md", className = "" }: BookCoverProps)
 
   return (
     <div
-      className={`relative aspect-[3/4] w-full overflow-hidden select-none shadow-md border border-[#694A47]/20 flex flex-col justify-between ${sizeClasses} ${className}`}
+      className={`relative aspect-[3/4] w-full overflow-hidden select-none shadow-md border border-[#6B5850]/20 flex flex-col justify-between ${sizeClasses} ${className}`}
       style={{ backgroundColor: bg, color: ink }}
     >
       {/* Left book spine highlight */}
@@ -239,11 +239,11 @@ export function BookCover({ book, size = "md", className = "" }: BookCoverProps)
         <div className="flex items-center justify-between gap-2">
           <span
             className="inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold tracking-wider uppercase"
-            style={{ backgroundColor: accent, color: "#1E5B63" }}
+            style={{ backgroundColor: accent, color: "#234730" }}
           >
             {size === "sm" ? book.year : book.category.split("&")[0].trim()}
           </span>
-          {size !== "sm" && (
+          {size === "lg" && (
             <span className="font-mono-code text-[10px] opacity-80">
               {book.year}
             </span>

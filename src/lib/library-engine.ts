@@ -1,4 +1,4 @@
-import { BOOKS_CATALOG, SEED_BASE_TIME } from "@/data/seed";
+import { SEED_BASE_TIME } from "@/data/seed";
 import { LOAN_DURATION_MS } from "@/lib/format";
 import type {
   Book,
@@ -16,8 +16,16 @@ export function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function getBookById(bookId: string): Book | undefined {
-  return BOOKS_CATALOG.find((b) => b.id === bookId);
+export function slugifyTitle(title: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  return base || "koleksi-kicchiev";
+}
+
+export function getBookFromList(books: Book[], bookId: string): Book | undefined {
+  return books.find((b) => b.id === bookId);
 }
 
 export function findLowestAvailableCopy(
@@ -42,7 +50,7 @@ export function reconcileState(
   const nextLoans: Loan[] = state.loans.map((loan) => {
     if (loan.status === "active" && now >= loan.expiresAt) {
       changed = true;
-      const book = getBookById(loan.bookId);
+      const book = getBookFromList(state.books, loan.bookId);
       addedNotifications.push({
         id: makeId("notif-exp"),
         userId: loan.userId,
@@ -50,7 +58,7 @@ export function reconcileState(
         bookId: loan.bookId,
         bookTitle: book?.title || loan.bookId,
         message:
-          "Masa pinjam 7 hari (1 minggu) telah berakhir. Akses PDF ditutup otomatis dan eksemplar dikembalikan ke antrean.",
+          "Masa pinjam 7 hari (1 minggu) telah berakhir. Akses PDF & Audiobook ditutup otomatis.",
         createdAt: now,
         read: false,
       });
@@ -61,7 +69,7 @@ export function reconcileState(
 
   const removedQueueIds = new Set<string>();
 
-  for (const book of BOOKS_CATALOG) {
+  for (const book of state.books) {
     const bookQueue = state.queues
       .filter((q) => q.bookId === book.id)
       .sort((a, b) => a.joinedAt - b.joinedAt);
@@ -104,7 +112,9 @@ export function reconcileState(
         type: "queue_acc",
         bookId: book.id,
         bookTitle: book.title,
-        message: `Antrean Di-ACC! Eksemplar #${copyNumber} siap dibaca melalui PDF Reader selama 7 hari.`,
+        message: `Antrean Di-ACC! Eksemplar #${copyNumber} siap dibaca${
+          book.hasAudiobook ? " & didengarkan" : ""
+        } selama 7 hari.`,
         createdAt: now,
         read: false,
       };
@@ -253,6 +263,8 @@ export function searchBooksGeneral(books: Book[], query: string): Book[] {
       book.category,
       String(book.year),
       book.synopsis,
+      book.hasAudiobook ? "audiobook audio" : "",
+      book.audiobook?.narrator || "",
     ]
       .join(" ")
       .toLowerCase();

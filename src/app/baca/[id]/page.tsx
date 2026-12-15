@@ -2,29 +2,32 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
   Clock,
+  Headphones,
   Lock,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import { AudiobookPlayer } from "@/components/AudiobookPlayer";
 import { PdfViewer } from "@/components/PdfViewer";
 import { useLibrary } from "@/context/LibraryContext";
 import { SEED_BASE_TIME } from "@/data/seed";
 import { formatRemainingTime, formatShortDate } from "@/lib/format";
-import { getBookById } from "@/lib/library-engine";
 
 function ReadPdfContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const bookId = params?.id || "";
-  const book = getBookById(bookId);
+  const initialAudioMode = searchParams.get("mode") === "audio";
 
   const {
     hydrated,
     currentUser,
+    getBookById,
     getUserBookStatus,
     getBookAvailability,
     returnBook,
@@ -32,6 +35,10 @@ function ReadPdfContent() {
     runReconcileNow,
   } = useLibrary();
 
+  const book = getBookById(bookId);
+  const [mode, setMode] = useState<"pdf" | "audio">(
+    initialAudioMode ? "audio" : "pdf"
+  );
   const [now, setNow] = useState<number>(SEED_BASE_TIME);
 
   useEffect(() => {
@@ -50,7 +57,6 @@ function ReadPdfContent() {
     [book, getUserBookStatus]
   );
 
-  // Enforce exact 7-day expiry the instant clock crosses expiresAt
   useEffect(() => {
     if (
       userStatus.kind === "active_loan" &&
@@ -64,12 +70,12 @@ function ReadPdfContent() {
   if (!book) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <h1 className="font-display text-3xl font-bold text-[#4A3230]">
+        <h1 className="font-display text-3xl font-bold text-[#4A3C36]">
           Buku Tidak Ditemukan
         </h1>
         <Link
           href="/katalog"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-sm font-semibold"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-sm font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Katalog
@@ -80,8 +86,8 @@ function ReadPdfContent() {
 
   if (!hydrated) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-[#8A6A66]">
-        Memeriksa akses peminjaman PDF...
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-[#88766E]">
+        Memeriksa akses peminjaman...
       </div>
     );
   }
@@ -99,12 +105,12 @@ function ReadPdfContent() {
 
     return (
       <div className="max-w-2xl mx-auto px-4 py-14">
-        <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-8 text-center space-y-5 shadow-md">
+        <div className="rounded-3xl bg-white border border-[#D7E6DC] p-8 text-center space-y-5 shadow-sm">
           <div
             className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center ${
               isExpired
-                ? "bg-[#FCE8E4] text-[#B84A39]"
-                : "bg-[#D0F8FF] text-[#1E5B63]"
+                ? "bg-[#FBECE9] text-[#A64438]"
+                : "bg-[#AEDDBB] text-[#234730]"
             }`}
           >
             <Lock className="w-8 h-8" />
@@ -114,8 +120,8 @@ function ReadPdfContent() {
             <span
               className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
                 isExpired
-                  ? "bg-[#FCE8E4] text-[#B84A39]"
-                  : "bg-[#D0F8FF] text-[#1E5B63]"
+                  ? "bg-[#FBECE9] text-[#A64438]"
+                  : "bg-[#AEDDBB] text-[#234730]"
               }`}
             >
               {!currentUser
@@ -124,23 +130,23 @@ function ReadPdfContent() {
                 ? "Akses Peminjaman 7 Hari Berakhir"
                 : isQueued
                 ? `Dalam Antrean #${userStatus.queuePosition}`
-                : "Akses PDF Belum Aktif"}
+                : "Akses Belum Aktif"}
             </span>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#4A3230]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#4A3C36]">
               {book.title}
             </h1>
 
-            <p className="text-sm text-[#694A47] leading-relaxed max-w-lg mx-auto">
+            <p className="text-sm text-[#6B5850] leading-relaxed max-w-lg mx-auto">
               {!currentUser
-                ? "Silakan masuk ke akun Pustaka Kicchiev Anda dan pinjam buku ini terlebih dahulu untuk membuka pembaca PDF."
+                ? "Masuk ke akun Kicchiev Anda dan pinjam buku ini untuk membuka PDF Reader dan Audiobook."
                 : isExpired
-                ? "Masa pinjam 1 minggu (7 hari) untuk buku ini telah habis, sehingga akses PDF otomatis ditutup dan eksemplar dikembalikan ke katalog."
+                ? "Masa pinjam 1 minggu (7 hari) telah berakhir, sehingga akses PDF & Audiobook otomatis ditutup."
                 : isQueued
-                ? `Anda sedang berada di antrean posisi #${userStatus.queuePosition}. Begitu ada eksemplar yang kembali dan di-ACC, PDF Reader akan langsung terbuka.`
+                ? `Anda berada di antrean posisi #${userStatus.queuePosition}. Akses otomatis terbuka saat di-ACC.`
                 : availability.availableCopies > 0
-                ? "Anda belum meminjam buku ini. Masih tersedia eksemplar untuk dipinjam selama 7 hari."
-                : "Anda belum memiliki akses aktif dan semua eksemplar sedang dipinjam. Masuk antrean untuk mendapatkan giliran baca."}
+                ? "Pinjam buku ini di halaman detail untuk langsung membaca PDF & mendengar Audiobook."
+                : "Semua eksemplar sedang dipinjam. Masuk antrean untuk mendapatkan giliran."}
             </p>
           </div>
 
@@ -148,27 +154,27 @@ function ReadPdfContent() {
             {!currentUser ? (
               <Link
                 href={`/masuk?next=/buku/${book.id}`}
-                className="px-6 py-3 rounded-xl bg-[#694A47] text-[#FFF0DE] text-sm font-bold hover:bg-[#4A3230] transition"
+                className="px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
               >
                 Masuk Akun
               </Link>
             ) : (
               <Link
                 href={`/buku/${book.id}`}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#694A47] text-[#FFF0DE] text-sm font-bold hover:bg-[#4A3230] transition"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
               >
-                <BookOpen className="w-4 h-4 text-[#D0F8FF]" />
+                <BookOpen className="w-4 h-4 text-[#AEDDBB]" />
                 {isExpired
                   ? "Pinjam / Antre Lagi"
                   : isQueued
                   ? "Lihat Status Antrean"
-                  : "Pinjam Buku di Halaman Detail"}
+                  : "Pinjam Buku"}
               </Link>
             )}
 
             <Link
               href="/rak-saya"
-              className="px-5 py-3 rounded-xl border border-[#E3CBB1] text-sm font-bold text-[#694A47] hover:bg-[#F2DEC6]/60 transition"
+              className="px-5 py-3 rounded-xl border border-[#D7E6DC] text-sm font-bold text-[#6B5850] hover:bg-[#EDF6EF] transition"
             >
               Ke Rak Saya
             </Link>
@@ -179,45 +185,77 @@ function ReadPdfContent() {
   }
 
   const activeLoan = userStatus.activeLoan!;
+  const effectiveMode =
+    mode === "audio" && book.hasAudiobook ? "audio" : "pdf";
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
       {/* Reader Header Strip */}
-      <div className="rounded-2xl bg-[#FFF8EF] border border-[#E3CBB1] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="rounded-2xl bg-white border border-[#D7E6DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href={`/buku/${book.id}`}
-            className="p-2 rounded-xl bg-[#FFF0DE] border border-[#E3CBB1] text-[#694A47] hover:bg-[#D0F8FF] transition shrink-0"
+            className="p-2 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-[#6B5850] hover:bg-[#AEDDBB] transition shrink-0"
             aria-label="Kembali ke detail buku"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display font-bold text-base sm:text-lg text-[#4A3230] truncate">
+              <h1 className="font-display font-bold text-base sm:text-lg text-[#4A3C36] truncate">
                 {book.title}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-[11px] font-bold">
                 <ShieldCheck className="w-3 h-3" />
                 Copy #{activeLoan.copyNumber} • Di-ACC
               </span>
             </div>
-            <p className="text-xs text-[#8A6A66] truncate">
-              {book.author} • Batas baca: {formatShortDate(activeLoan.expiresAt)}
+            <p className="text-xs text-[#88766E] truncate">
+              {book.author} • Batas akses: {formatShortDate(activeLoan.expiresAt)}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0DE] border border-[#E3CBB1] font-mono-code text-xs font-bold text-[#694A47]">
-            <Clock className="w-3.5 h-3.5 text-[#1E5B63]" />
+          {/* PDF / Audiobook Mode Switcher */}
+          {book.hasAudiobook && (
+            <div className="inline-flex rounded-full border border-[#D7E6DC] bg-[#F7FBF8] p-0.5">
+              <button
+                type="button"
+                onClick={() => setMode("pdf")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  effectiveMode === "pdf"
+                    ? "bg-[#6B5850] text-[#F7FBF8]"
+                    : "text-[#6B5850]"
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Baca PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("audio")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  effectiveMode === "audio"
+                    ? "bg-[#AEDDBB] text-[#234730]"
+                    : "text-[#6B5850]"
+                }`}
+              >
+                <Headphones className="w-3.5 h-3.5" />
+                Dengar Audiobook
+              </button>
+            </div>
+          )}
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EDF6EF] border border-[#D7E6DC] font-mono-code text-xs font-bold text-[#234730]">
+            <Clock className="w-3.5 h-3.5" />
             {formatRemainingTime(activeLoan.expiresAt, now)}
           </span>
 
           <button
             type="button"
             onClick={() => simulateExpireLoan(activeLoan.id)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FCE8E4] border border-[#E0A79E] text-[#B84A39] text-xs font-bold hover:opacity-90 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBECE9] border border-[#E5B5AE] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
           >
             Uji Masa Pinjam 7 Hari Habis
           </button>
@@ -225,16 +263,19 @@ function ReadPdfContent() {
           <button
             type="button"
             onClick={() => returnBook(activeLoan.id)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-xs font-bold hover:bg-[#4A3230] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Kembalikan Buku
+            Kembalikan
           </button>
         </div>
       </div>
 
-      {/* Actual PDF.js Viewer */}
-      <PdfViewer pdfUrl={book.pdfUrl} title={book.title} />
+      {effectiveMode === "audio" ? (
+        <AudiobookPlayer book={book} />
+      ) : (
+        <PdfViewer book={book} />
+      )}
     </div>
   );
 }
@@ -243,8 +284,8 @@ export default function ReadPdfPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-[#8A6A66]">
-          Memuat pembaca PDF...
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-[#88766E]">
+          Memuat pembaca...
         </div>
       }
     >

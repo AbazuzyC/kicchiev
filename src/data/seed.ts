@@ -18,21 +18,33 @@ export const CATEGORIES: string[] = [
   ...Array.from(new Set(BOOKS_CATALOG.map((book) => book.category))),
 ];
 
-export const STATE_VERSION = 1;
-export const STORAGE_KEY = "pustaka_kicchiev_v1";
+export const STATE_VERSION = 2;
+export const STORAGE_KEY = "kicchiev_library_v2";
 
 // Fixed reference timestamp so seed creation is deterministic across SSR & client hydration
 export const SEED_BASE_TIME = 1797318000000; // ~2026-12-15
 const BASE_TIME = SEED_BASE_TIME;
 const DAY = 24 * 60 * 60 * 1000;
 
+export const ADMIN_USER: UserAccount = {
+  id: "user-admin",
+  name: "Admin Kicchiev",
+  username: "admin",
+  email: "admin@kicchiev.id",
+  password: "admin123",
+  role: "admin",
+  avatarInitials: "AK",
+  joinedAt: BASE_TIME - 120 * DAY,
+};
+
 export const DEMO_USERS: UserAccount[] = [
   {
     id: "user-nadia",
     name: "Nadia Kusuma",
     username: "nadia",
-    email: "nadia@pustaka.id",
-    password: "pustaka123",
+    email: "nadia@kicchiev.id",
+    password: "kicchiev123",
+    role: "user",
     avatarInitials: "NK",
     joinedAt: BASE_TIME - 90 * DAY,
   },
@@ -40,8 +52,9 @@ export const DEMO_USERS: UserAccount[] = [
     id: "user-bima",
     name: "Bima Pratama",
     username: "bima",
-    email: "bima@pustaka.id",
-    password: "pustaka123",
+    email: "bima@kicchiev.id",
+    password: "kicchiev123",
+    role: "user",
     avatarInitials: "BP",
     joinedAt: BASE_TIME - 75 * DAY,
   },
@@ -49,8 +62,9 @@ export const DEMO_USERS: UserAccount[] = [
     id: "user-citra",
     name: "Citra Lestari",
     username: "citra",
-    email: "citra@pustaka.id",
-    password: "pustaka123",
+    email: "citra@kicchiev.id",
+    password: "kicchiev123",
+    role: "user",
     avatarInitials: "CL",
     joinedAt: BASE_TIME - 60 * DAY,
   },
@@ -58,8 +72,9 @@ export const DEMO_USERS: UserAccount[] = [
     id: "user-raka",
     name: "Raka Wijaya",
     username: "raka",
-    email: "raka@pustaka.id",
-    password: "pustaka123",
+    email: "raka@kicchiev.id",
+    password: "kicchiev123",
+    role: "user",
     avatarInitials: "RW",
     joinedAt: BASE_TIME - 45 * DAY,
   },
@@ -698,11 +713,11 @@ function createSeedNotifications(now: number): NotificationItem[] {
 }
 
 export function createInitialLibraryState(now: number = BASE_TIME): LibraryState {
-  // Ensure LOAN_DURATION_MS is referenced consistently
   void LOAN_DURATION_MS;
   return {
     version: STATE_VERSION,
-    users: DEMO_USERS,
+    books: BOOKS_CATALOG,
+    users: [ADMIN_USER, ...DEMO_USERS],
     currentUserId: null,
     loans: createSeedLoans(now),
     queues: createSeedQueues(now),

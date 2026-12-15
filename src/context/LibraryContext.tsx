@@ -10,7 +10,6 @@ import React, {
   useState,
 } from "react";
 import {
-  BOOKS_CATALOG,
   SEED_BASE_TIME,
   STATE_VERSION,
   STORAGE_KEY,
@@ -22,14 +21,17 @@ import {
   computeBookRatingStats,
   computeUserBookStatus,
   findLowestAvailableCopy,
-  getBookById,
+  getBookFromList,
   makeId,
   reconcileState,
+  slugifyTitle,
 } from "@/lib/library-engine";
 import type {
+  Book,
   BookAvailability,
   BookRatingStats,
   LibraryState,
+  NewBookInput,
   NotificationItem,
   RatingValue,
   Review,
@@ -48,6 +50,12 @@ interface ActionResult {
   message: string;
 }
 
+interface AddBookResult {
+  ok: boolean;
+  message: string;
+  book?: Book;
+}
+
 interface SubmitReviewPayload {
   bookId: string;
   rating: RatingValue;
@@ -58,12 +66,15 @@ interface SubmitReviewPayload {
 interface LibraryContextValue {
   hydrated: boolean;
   state: LibraryState;
+  books: Book[];
+  categories: string[];
   currentUser: UserAccount | null;
+  isAdmin: boolean;
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
   pushToast: (toast: Omit<ToastMessage, "id">) => void;
 
-  // Auth (user-only, no admin)
+  // Auth
   login: (identifier: string, password: string) => AuthResult;
   register: (payload: {
     name: string;
@@ -73,6 +84,10 @@ interface LibraryContextValue {
   }) => AuthResult;
   logout: () => void;
   switchDemoAccount: (userId: string) => void;
+
+  // Admin Book Management
+  addBook: (input: NewBookInput) => AddBookResult;
+  deleteBook: (bookId: string) => ActionResult;
 
   // Borrowing & Queue
   borrowBook: (bookId: string) => ActionResult;
@@ -91,13 +106,14 @@ interface LibraryContextValue {
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
 
-  // Simulation helpers for presentation & testing
+  // Simulation helpers
   simulateExpireLoan: (loanId: string) => ActionResult;
   simulateFreeCopyForQueue: (bookId: string) => ActionResult;
   resetDemoData: () => void;
   runReconcileNow: () => void;
 
   // Selectors
+  getBookById: (bookId: string) => Book | undefined;
   getBookAvailability: (bookId: string) => BookAvailability;
   getBookRatingStats: (bookId: string) => BookRatingStats;
   getUserBookStatus: (bookId: string) => UserBookStatus;
@@ -169,7 +185,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [persistState, pushToast]
   );
 
-  // Hydrate from localStorage on mount with real current time seed fallback
+  // Hydrate from localStorage on mount with macrotask callback
   useEffect(() => {
     const timer = window.setTimeout(() => {
       let loaded: LibraryState | null = null;
@@ -177,7 +193,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as LibraryState;
-          if (parsed && parsed.version === STATE_VERSION && Array.isArray(parsed.users)) {
+          if (
+            parsed &&
+            parsed.version === STATE_VERSION &&
+            Array.isArray(parsed.users) &&
+            Array.isArray(parsed.books)
+          ) {
             loaded = parsed;
           }
         }
@@ -215,7 +236,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             setState(reconcileState(parsed, Date.now()).state);
           }
         } catch {
-          // Ignore malformed external updates
+          // Ignore malformed updates
         }
       }
     };
@@ -223,7 +244,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // Periodic background reconciliation (every 20s) for 7-day auto-expiry & FIFO ACC
+  // Periodic background reconciliation (every 20s)
   useEffect(() => {
     if (!hydrated) return;
     const interval = window.setInterval(() => {
@@ -257,6 +278,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [state.users, state.currentUserId]
   );
 
+  const isAdmin = currentUser?.role === "admin";
+
+  const categories = useMemo(
+    () => ["Semua", ...Array.from(new Set(state.books.map((b) => b.category)))],
+    [state.books]
+  );
+
+  const getBookById = useCallback(
+    (bookId: string): Book | undefined => getBookFromList(state.books, bookId),
+    [state.books]
+  );
+
   // --- AUTH ---
   const login = useCallback(
     (identifier: string, password: string): AuthResult => {
@@ -266,7 +299,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           u.email.toLowerCase() === cleanId || u.username.toLowerCase() === cleanId
       );
       if (!user) {
-        return { ok: false, error: "Akun tidak ditemukan. Periksa email atau username Anda." };
+        return {
+          ok: false,
+          error: "Akun tidak ditemukan. Periksa email atau username Anda.",
+        };
       }
       if (user.password !== password) {
         return { ok: false, error: "Kata sandi salah. Silakan coba lagi." };
@@ -277,8 +313,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         currentUserId: user.id,
       }));
       pushToast({
-        title: `Selamat datang kembali, ${user.name}`,
-        description: "Anda siap meminjam koleksi dan membaca PDF.",
+        title: `Selamat datang, ${user.name}`,
+        description:
+          user.role === "admin"
+            ? "Akses Dashboard Admin Kicchiev aktif."
+            : "Anda siap meminjam koleksi, membaca PDF, dan mendengar Audiobook.",
         tone: "mint",
       });
       return { ok: true };
@@ -324,6 +363,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         username,
         email,
         password,
+        role: "user",
         avatarInitials: getInitials(name),
         joinedAt: Date.now(),
       };
@@ -335,8 +375,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }));
 
       pushToast({
-        title: `Akun berhasil dibuat!`,
-        description: `Halo ${name}, selamat menjelajahi katalog Pustaka Kicchiev.`,
+        title: "Akun berhasil dibuat!",
+        description: `Halo ${name}, selamat menjelajahi Kicchiev.`,
         tone: "mint",
       });
       return { ok: true };
@@ -352,7 +392,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     pushToast({
       title: "Anda telah keluar",
       description: "Sampai jumpa di sesi baca berikutnya.",
-      tone: "cocoa",
+      tone: "choco",
     });
   }, [commitState, pushToast]);
 
@@ -366,11 +406,150 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast({
         title: `Masuk sebagai ${target.name}`,
-        description: `Akun demo aktif (${target.email}).`,
+        description:
+          target.role === "admin"
+            ? `Mode Admin aktif (${target.email}).`
+            : `Akun pembaca aktif (${target.email}).`,
         tone: "mint",
       });
     },
     [state.users, commitState, pushToast]
+  );
+
+  // --- ADMIN BOOK MANAGEMENT ---
+  const addBook = useCallback(
+    (input: NewBookInput): AddBookResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat menambah buku." };
+      }
+      const title = input.title.trim();
+      const author = input.author.trim();
+      const publisher = input.publisher.trim();
+      const eisbn = input.eisbn.trim();
+      const category = input.category.trim();
+      const synopsis = input.synopsis.trim();
+
+      if (!title || !author || !publisher || !eisbn || !category || !synopsis) {
+        return { ok: false, message: "Lengkapi seluruh detail wajib buku." };
+      }
+
+      const duplicateEisbn = state.books.some(
+        (b) => b.eisbn.replace(/-/g, "") === eisbn.replace(/-/g, "")
+      );
+      if (duplicateEisbn) {
+        return { ok: false, message: "Nomor EISBN sudah terdaftar di katalog." };
+      }
+
+      let id = slugifyTitle(title);
+      if (state.books.some((b) => b.id === id)) {
+        id = `${id}-${Date.now().toString(36).slice(-4)}`;
+      }
+
+      const subtitle =
+        input.subtitle.trim() || `Karya ${author} • Terbitan ${publisher}`;
+      const chapters = [
+        {
+          title: "Bab 1: Pengantar & Latar Gagasan",
+          paragraphs: [
+            synopsis,
+            `Dalam buku "${title}", ${author} menguraikan fondasi penting mengenai topik ${category.toLowerCase()} dengan bahasa yang jernih dan terstruktur.`,
+          ],
+        },
+        {
+          title: "Bab 2: Pembahasan Inti",
+          paragraphs: [
+            `Pembahasan pada bagian ini menelusuri studi kasus dan gagasan utama yang diterbitkan oleh ${publisher} pada tahun ${input.year}.`,
+          ],
+        },
+        {
+          title: "Bab 3: Refleksi & Penutup",
+          paragraphs: [
+            `Rangkuman poin penting serta langkah praktis bagi pembaca Kicchiev untuk mendalami "${title}" lebih jauh.`,
+          ],
+        },
+      ];
+
+      const customScript = input.audioScript?.trim();
+      const newBook: Book = {
+        id,
+        title,
+        subtitle,
+        author,
+        publisher,
+        year: Number(input.year) || new Date().getFullYear(),
+        eisbn,
+        category,
+        pages: Math.max(24, Number(input.pages) || 180),
+        language: input.language.trim() || "Indonesia",
+        totalCopies: Math.max(1, Math.min(20, Number(input.totalCopies) || 1)),
+        synopsis,
+        pdfUrl: "generated",
+        featured: true,
+        hasAudiobook: Boolean(input.hasAudiobook),
+        audiobook: input.hasAudiobook
+          ? {
+              narrator: input.narrator?.trim() || author,
+              durationLabel: input.durationLabel?.trim() || "3 j 30 m",
+              tracks: chapters.map((ch, idx) => ({
+                title: ch.title,
+                durationSec: 180 + idx * 40,
+                transcript:
+                  idx === 0 && customScript
+                    ? customScript
+                    : ch.paragraphs.join(" "),
+              })),
+            }
+          : undefined,
+        coverTheme: {
+          bg: input.coverBg || "#6B5850",
+          accent: "#AEDDBB",
+          ink: "#F7FBF8",
+          pattern: input.coverPattern || "arch",
+        },
+        chapters,
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        books: [newBook, ...prev.books],
+      }));
+
+      pushToast({
+        title: `Buku "${newBook.title}" ditambahkan`,
+        description: `${newBook.totalCopies} eksemplar${
+          newBook.hasAudiobook ? " • PDF + Audiobook" : " • PDF"
+        } siap dipinjam.`,
+        tone: "mint",
+      });
+
+      return { ok: true, message: "Buku baru berhasil diterbitkan ke katalog.", book: newBook };
+    },
+    [isAdmin, state.books, commitState, pushToast]
+  );
+
+  const deleteBook = useCallback(
+    (bookId: string): ActionResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat menghapus buku." };
+      }
+      const book = getBookFromList(state.books, bookId);
+      if (!book) return { ok: false, message: "Buku tidak ditemukan." };
+
+      commitState((prev) => ({
+        ...prev,
+        books: prev.books.filter((b) => b.id !== bookId),
+        loans: prev.loans.filter((l) => l.bookId !== bookId),
+        queues: prev.queues.filter((q) => q.bookId !== bookId),
+      }));
+
+      pushToast({
+        title: `Buku "${book.title}" dihapus`,
+        description: "Koleksi telah dihapus dari katalog.",
+        tone: "choco",
+      });
+      return { ok: true, message: "Buku berhasil dihapus." };
+    },
+    [isAdmin, state.books, commitState, pushToast]
   );
 
   // --- BORROWING & QUEUE ---
@@ -379,7 +558,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUserId) {
         return { ok: false, message: "Silakan masuk terlebih dahulu untuk meminjam buku." };
       }
-      const book = getBookById(bookId);
+      const book = getBookFromList(state.books, bookId);
       if (!book) {
         return { ok: false, message: "Buku tidak ditemukan." };
       }
@@ -429,7 +608,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         type: "loan_started",
         bookId,
         bookTitle: book.title,
-        message: `Peminjaman Eksemplar #${copyNumber} berhasil di-ACC! Akses PDF Reader aktif selama 7 hari.`,
+        message: `Peminjaman Eksemplar #${copyNumber} berhasil di-ACC! Akses PDF${
+          book.hasAudiobook ? " & Audiobook" : ""
+        } aktif selama 7 hari.`,
         createdAt: now,
         read: false,
       };
@@ -443,7 +624,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       pushToast({
         title: `Berhasil meminjam "${book.title}"`,
-        description: `Eksemplar #${copyNumber} aktif 7 hari. Siap dibaca di PDF Reader!`,
+        description: `Eksemplar #${copyNumber} aktif 7 hari${
+          book.hasAudiobook ? " (PDF & Audiobook)" : " (PDF)"
+        }.`,
         tone: "mint",
       });
       return { ok: true, message: "Peminjaman berhasil! Selamat membaca." };
@@ -456,7 +639,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUserId) {
         return { ok: false, message: "Silakan masuk terlebih dahulu untuk masuk antrean." };
       }
-      const book = getBookById(bookId);
+      const book = getBookFromList(state.books, bookId);
       if (!book) return { ok: false, message: "Buku tidak ditemukan." };
 
       const now = Date.now();
@@ -489,7 +672,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         type: "info",
         bookId,
         bookTitle: book.title,
-        message: `Anda masuk antrean posisi #${position}. Akses PDF otomatis aktif saat ada eksemplar yang kembali.`,
+        message: `Anda masuk antrean posisi #${position}. Akses otomatis aktif saat ada eksemplar yang kembali.`,
         createdAt: now,
         read: false,
       };
@@ -515,7 +698,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUserId) {
         return { ok: false, message: "Anda belum masuk." };
       }
-      const book = getBookById(bookId);
+      const book = getBookFromList(state.books, bookId);
       const userId = state.currentUserId;
       commitState((prev) => ({
         ...prev,
@@ -524,18 +707,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       pushToast({
         title: "Antrean dibatalkan",
         description: book ? `Keluar dari antrean "${book.title}".` : undefined,
-        tone: "cocoa",
+        tone: "choco",
       });
       return { ok: true, message: "Antrean berhasil dibatalkan." };
     },
-    [state.currentUserId, commitState, pushToast]
+    [state.currentUserId, state.books, commitState, pushToast]
   );
 
   const returnBook = useCallback(
     (loanId: string): ActionResult => {
       const target = state.loans.find((l) => l.id === loanId);
       if (!target) return { ok: false, message: "Data peminjaman tidak ditemukan." };
-      const book = getBookById(target.bookId);
+      const book = getBookFromList(state.books, target.bookId);
       const now = Date.now();
 
       commitState((prev) => ({
@@ -552,11 +735,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         description: book
           ? `"${book.title}" dikembalikan ke rak dan antrean berikutnya diproses.`
           : undefined,
-        tone: "cocoa",
+        tone: "choco",
       });
       return { ok: true, message: "Buku berhasil dikembalikan." };
     },
-    [state.loans, commitState, pushToast]
+    [state.loans, state.books, commitState, pushToast]
   );
 
   // --- REVIEWS ---
@@ -571,7 +754,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const comment = payload.comment.trim();
       const title = payload.title.trim() || RATING_META[payload.rating].defaultHeadline;
       if (comment.length < 8) {
-        return { ok: false, message: "Tuliskan komentar minimal 8 karakter agar membantu pembaca lain." };
+        return {
+          ok: false,
+          message: "Tuliskan komentar minimal 8 karakter agar membantu pembaca lain.",
+        };
       }
 
       const hasBorrowed = state.loans.some(
@@ -631,7 +817,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           (r) => !(r.id === reviewId && r.userId === prev.currentUserId)
         ),
       }));
-      pushToast({ title: "Ulasan dihapus", tone: "cocoa" });
+      pushToast({ title: "Ulasan dihapus", tone: "choco" });
     },
     [state.currentUserId, commitState, pushToast]
   );
@@ -641,7 +827,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUserId) {
         pushToast({
           title: "Masuk untuk menandai ulasan membantu",
-          tone: "cocoa",
+          tone: "choco",
         });
         return;
       }
@@ -703,7 +889,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     (loanId: string): ActionResult => {
       const target = state.loans.find((l) => l.id === loanId);
       if (!target) return { ok: false, message: "Peminjaman tidak ditemukan." };
-      const book = getBookById(target.bookId);
+      const book = getBookFromList(state.books, target.bookId);
 
       commitState((prev) => ({
         ...prev,
@@ -715,18 +901,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       pushToast({
         title: "Simulasi 7 Hari Berlalu",
         description: book
-          ? `Masa pinjam "${book.title}" berakhir. Akses PDF dicabut otomatis.`
-          : "Masa pinjam berakhir dan akses PDF dicabut.",
+          ? `Masa pinjam "${book.title}" berakhir. Akses PDF & Audiobook dicabut otomatis.`
+          : "Masa pinjam berakhir dan akses dicabut.",
         tone: "alert",
       });
       return { ok: true, message: "Simulasi masa pinjam 7 hari berakhir berhasil dijalankan." };
     },
-    [state.loans, commitState, pushToast]
+    [state.loans, state.books, commitState, pushToast]
   );
 
   const simulateFreeCopyForQueue = useCallback(
     (bookId: string): ActionResult => {
-      const book = getBookById(bookId);
+      const book = getBookFromList(state.books, bookId);
       if (!book) return { ok: false, message: "Buku tidak ditemukan." };
 
       const activeForBook = state.loans
@@ -754,7 +940,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: "Eksemplar dikembalikan dan antrean diproses." };
     },
-    [state.loans, commitState, pushToast]
+    [state.loans, state.books, commitState, pushToast]
   );
 
   const resetDemoData = useCallback(() => {
@@ -764,7 +950,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     persistState(reconciled);
     pushToast({
       title: "Data demo dipulihkan",
-      description: `Semua ${BOOKS_CATALOG.length} koleksi, antrean, dan ulasan kembali ke kondisi awal.`,
+      description: `Semua ${reconciled.books.length} koleksi, antrean, dan ulasan kembali ke kondisi awal.`,
       tone: "mint",
     });
   }, [persistState, pushToast]);
@@ -772,7 +958,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   // --- SELECTORS ---
   const getBookAvailability = useCallback(
     (bookId: string): BookAvailability => {
-      const book = getBookById(bookId);
+      const book = getBookFromList(state.books, bookId);
       if (!book) {
         return {
           totalCopies: 0,
@@ -791,7 +977,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         hydrated ? clockNow : SEED_BASE_TIME
       );
     },
-    [state.loans, state.queues, hydrated, clockNow]
+    [state.books, state.loans, state.queues, hydrated, clockNow]
   );
 
   const getBookRatingStats = useCallback(
@@ -821,14 +1007,17 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const getUserName = useCallback(
     (userId: string): string =>
-      state.users.find((u) => u.id === userId)?.name || "Anggota Pustaka",
+      state.users.find((u) => u.id === userId)?.name || "Anggota Kicchiev",
     [state.users]
   );
 
   const value: LibraryContextValue = {
     hydrated,
     state,
+    books: state.books,
+    categories,
     currentUser,
+    isAdmin,
     toasts,
     dismissToast,
     pushToast,
@@ -836,6 +1025,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     register,
     logout,
     switchDemoAccount,
+    addBook,
+    deleteBook,
     borrowBook,
     joinQueue,
     cancelQueue,
@@ -851,6 +1042,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     simulateFreeCopyForQueue,
     resetDemoData,
     runReconcileNow,
+    getBookById,
     getBookAvailability,
     getBookRatingStats,
     getUserBookStatus,

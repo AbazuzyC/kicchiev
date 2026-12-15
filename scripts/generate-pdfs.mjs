@@ -10,15 +10,15 @@ function hexToRgb(hex) {
   return rgb(r, g, b);
 }
 
-const CREAM = hexToRgb("#FFF0DE");
-const PAPER = hexToRgb("#FFF8EF");
-const COCOA = hexToRgb("#694A47");
-const COCOA_DEEP = hexToRgb("#4A3230");
-const COCOA_MUTED = hexToRgb("#8A6A66");
-const MINT = hexToRgb("#D0F8FF");
-const MINT_BORDER = hexToRgb("#96C1C5");
-const MINT_INK = hexToRgb("#1E5B63");
-const BORDER = hexToRgb("#E3CBB1");
+const CANVAS = hexToRgb("#F7FBF8");
+const PAPER = hexToRgb("#FFFFFF");
+const CHOCO = hexToRgb("#6B5850");
+const CHOCO_DEEP = hexToRgb("#4A3C36");
+const CHOCO_MUTED = hexToRgb("#88766E");
+const MINT = hexToRgb("#AEDDBB");
+const MINT_BORDER = hexToRgb("#84BE96");
+const MINT_INK = hexToRgb("#234730");
+const BORDER = hexToRgb("#D7E6DC");
 
 function toWinAnsiSafe(text) {
   return String(text ?? "")
@@ -55,12 +55,12 @@ function drawFooter(page, font, pageNum, totalPages, bookTitle) {
     thickness: 0.75,
     color: BORDER,
   });
-  page.drawText(toWinAnsiSafe(`Pustaka Kicchiev  |  ${bookTitle}`), {
+  page.drawText(toWinAnsiSafe(`Kicchiev  |  ${bookTitle}`), {
     x: 52,
     y: 30,
     size: 8.5,
     font,
-    color: COCOA_MUTED,
+    color: CHOCO_MUTED,
   });
   const rightText = `Halaman ${pageNum} dari ${totalPages}`;
   const rw = font.widthOfTextAtSize(rightText, 8.5);
@@ -69,7 +69,7 @@ function drawFooter(page, font, pageNum, totalPages, bookTitle) {
     y: 30,
     size: 8.5,
     font,
-    color: COCOA_MUTED,
+    color: CHOCO_MUTED,
   });
 }
 
@@ -78,7 +78,7 @@ async function generateBookPdf(book) {
   pdfDoc.setTitle(toWinAnsiSafe(book.title));
   pdfDoc.setAuthor(toWinAnsiSafe(book.author));
   pdfDoc.setSubject(toWinAnsiSafe(book.category));
-  pdfDoc.setCreator("Pustaka Kicchiev Digital Library");
+  pdfDoc.setCreator("Kicchiev Digital Library");
 
   const serifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
   const serifRegular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
@@ -89,19 +89,19 @@ async function generateBookPdf(book) {
   const W = 595.28;
   const H = 841.89;
   const TOTAL_PAGES = 6;
-  const coverBg = hexToRgb(book.coverTheme?.bg || "#694A47");
-  const coverAccent = hexToRgb(book.coverTheme?.accent || "#D0F8FF");
+  const coverBg = hexToRgb(book.coverTheme?.bg || "#6B5850");
+  const coverAccent = hexToRgb(book.coverTheme?.accent || "#AEDDBB");
 
   // --- PAGE 1: COVER ---
   {
     const page = pdfDoc.addPage([W, H]);
-    page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: CREAM });
+    page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: CANVAS });
     page.drawRectangle({
       x: 34,
       y: 34,
       width: W - 68,
       height: H - 68,
-      borderColor: COCOA,
+      borderColor: CHOCO,
       borderWidth: 2,
       color: PAPER,
     });
@@ -114,12 +114,12 @@ async function generateBookPdf(book) {
       height: 76,
       color: coverBg,
     });
-    page.drawText("PUSTAKA KICCHIEV  -  KOLEKSI PERPUSTAKAAN DIGITAL", {
+    page.drawText("KICCHIEV  -  PERPUSTAKAAN DIGITAL", {
       x: 74,
       y: H - 96,
       size: 9.5,
       font: sansBold,
-      color: CREAM,
+      color: CANVAS,
     });
     page.drawText(`EISBN ${toWinAnsiSafe(book.eisbn)}`, {
       x: 74,
@@ -129,7 +129,7 @@ async function generateBookPdf(book) {
       color: coverAccent,
     });
 
-    // Category pill in #D0F8FF
+    // Category pill in #AEDDBB
     const catLabel = toWinAnsiSafe(book.category.toUpperCase());
     const catWidth = sansBold.widthOfTextAtSize(catLabel, 10) + 28;
     page.drawRectangle({
@@ -153,7 +153,7 @@ async function generateBookPdf(book) {
     const titleLines = wrapText(book.title, serifBold, 34, W - 116);
     let y = H - 270;
     for (const line of titleLines) {
-      page.drawText(line, { x: 54, y, size: 34, font: serifBold, color: COCOA_DEEP });
+      page.drawText(line, { x: 54, y, size: 34, font: serifBold, color: CHOCO_DEEP });
       y -= 42;
     }
 
@@ -161,7 +161,7 @@ async function generateBookPdf(book) {
     y -= 6;
     const subLines = wrapText(book.subtitle, serifRegular, 15.5, W - 116);
     for (const line of subLines) {
-      page.drawText(line, { x: 54, y, size: 15.5, font: serifRegular, color: COCOA_MUTED });
+      page.drawText(line, { x: 54, y, size: 15.5, font: serifRegular, color: CHOCO_MUTED });
       y -= 23;
     }
 
@@ -178,7 +178,7 @@ async function generateBookPdf(book) {
       y: y - 54,
       width: 140,
       height: 6,
-      color: COCOA,
+      color: CHOCO,
     });
 
     // Bottom author & publisher block
@@ -187,26 +187,31 @@ async function generateBookPdf(book) {
       y: 78,
       width: W - 108,
       height: 120,
-      color: CREAM,
+      color: CANVAS,
       borderColor: BORDER,
       borderWidth: 1,
     });
-    page.drawText("PENGARANG", { x: 74, y: 170, size: 8.5, font: sansBold, color: COCOA_MUTED });
-    page.drawText(toWinAnsiSafe(book.author), { x: 74, y: 148, size: 16, font: serifBold, color: COCOA_DEEP });
+    page.drawText("PENGARANG", { x: 74, y: 170, size: 8.5, font: sansBold, color: CHOCO_MUTED });
+    page.drawText(toWinAnsiSafe(book.author), { x: 74, y: 148, size: 16, font: serifBold, color: CHOCO_DEEP });
     page.drawText(`Penerbit: ${toWinAnsiSafe(book.publisher)}`, {
       x: 74,
       y: 118,
       size: 10.5,
       font: sansRegular,
-      color: COCOA,
+      color: CHOCO,
     });
-    page.drawText(`Tahun Terbit: ${book.year}   |   ${book.pages} Halaman   |   Bahasa ${book.language}`, {
-      x: 74,
-      y: 98,
-      size: 9.5,
-      font: sansRegular,
-      color: COCOA_MUTED,
-    });
+    page.drawText(
+      `Tahun Terbit: ${book.year}   |   ${book.pages} Halaman   |   ${
+        book.hasAudiobook ? "PDF + Audiobook" : "E-Book PDF"
+      }`,
+      {
+        x: 74,
+        y: 98,
+        size: 9.5,
+        font: sansRegular,
+        color: CHOCO_MUTED,
+      }
+    );
   }
 
   // --- PAGE 2: IDENTITAS & SINOPSIS ---
@@ -219,13 +224,13 @@ async function generateBookPdf(book) {
       y: H - 82,
       size: 20,
       font: serifBold,
-      color: COCOA_DEEP,
+      color: CHOCO_DEEP,
     });
     page.drawLine({
       start: { x: 54, y: H - 96 },
       end: { x: W - 54, y: H - 96 },
       thickness: 1.5,
-      color: COCOA,
+      color: CHOCO,
     });
 
     const metaRows = [
@@ -236,7 +241,7 @@ async function generateBookPdf(book) {
       ["Tahun Terbit", String(book.year)],
       ["EISBN", book.eisbn],
       ["Kategori", book.category],
-      ["Bahasa", book.language],
+      ["Format", book.hasAudiobook ? "PDF + Audiobook" : "E-Book PDF"],
       ["Ketersediaan", `${book.totalCopies} Eksemplar Lisensi Digital`],
     ];
 
@@ -247,19 +252,19 @@ async function generateBookPdf(book) {
         y: y - 8,
         width: W - 108,
         height: 26,
-        color: CREAM,
+        color: CANVAS,
       });
-      page.drawText(label, { x: 64, y, size: 9.5, font: sansBold, color: COCOA_MUTED });
-      page.drawText(toWinAnsiSafe(val), { x: 184, y, size: 10, font: sansRegular, color: COCOA_DEEP });
+      page.drawText(label, { x: 64, y, size: 9.5, font: sansBold, color: CHOCO_MUTED });
+      page.drawText(toWinAnsiSafe(val), { x: 184, y, size: 10, font: sansRegular, color: CHOCO_DEEP });
       y -= 30;
     }
 
     y -= 18;
-    page.drawText("Sinopsis Koleksi", { x: 54, y, size: 14, font: serifBold, color: COCOA_DEEP });
+    page.drawText("Sinopsis Koleksi", { x: 54, y, size: 14, font: serifBold, color: CHOCO_DEEP });
     y -= 24;
     const synLines = wrapText(book.synopsis, serifRegular, 12, W - 108);
     for (const line of synLines) {
-      page.drawText(line, { x: 54, y, size: 12, font: serifRegular, color: COCOA_DEEP });
+      page.drawText(line, { x: 54, y, size: 12, font: serifRegular, color: CHOCO_DEEP });
       y -= 19;
     }
 
@@ -273,7 +278,7 @@ async function generateBookPdf(book) {
       borderColor: MINT_BORDER,
       borderWidth: 1,
     });
-    page.drawText("KETENTUAN PEMINJAMAN DIGITAL (PUSTAKA KICCHIEV)", {
+    page.drawText("KETENTUAN PEMINJAMAN DIGITAL (KICCHIEV)", {
       x: 68,
       y: y - 6,
       size: 9.5,
@@ -281,14 +286,14 @@ async function generateBookPdf(book) {
       color: MINT_INK,
     });
     const notice = wrapText(
-      "Setiap eksemplar digital dipinjamkan selama maksimal 7 hari (1 minggu). Setelah masa pinjam berakhir, akses PDF otomatis ditutup dan eksemplar dikembalikan ke antrean pembaca berikutnya.",
+      "Setiap eksemplar digital dipinjamkan selama maksimal 7 hari (1 minggu). Setelah masa pinjam berakhir, akses PDF & Audiobook otomatis ditutup dan eksemplar dikembalikan ke antrean pembaca berikutnya.",
       sansRegular,
       9.5,
       W - 136
     );
     let ny = y - 26;
     for (const line of notice) {
-      page.drawText(line, { x: 68, y: ny, size: 9.5, font: sansRegular, color: COCOA_DEEP });
+      page.drawText(line, { x: 68, y: ny, size: 9.5, font: sansRegular, color: CHOCO_DEEP });
       ny -= 15;
     }
 
@@ -305,13 +310,13 @@ async function generateBookPdf(book) {
       y: H - 82,
       size: 20,
       font: serifBold,
-      color: COCOA_DEEP,
+      color: CHOCO_DEEP,
     });
     page.drawLine({
       start: { x: 54, y: H - 96 },
       end: { x: W - 54, y: H - 96 },
       thickness: 1.5,
-      color: COCOA,
+      color: CHOCO,
     });
 
     let y = H - 136;
@@ -323,9 +328,9 @@ async function generateBookPdf(book) {
     ];
 
     for (const [pg, label] of tocItems) {
-      page.drawText(toWinAnsiSafe(label), { x: 54, y, size: 11.5, font: sansBold, color: COCOA_DEEP });
+      page.drawText(toWinAnsiSafe(label), { x: 54, y, size: 11.5, font: sansBold, color: CHOCO_DEEP });
       const pw = mono.widthOfTextAtSize(pg, 10);
-      page.drawText(pg, { x: W - 54 - pw, y, size: 10, font: mono, color: COCOA_MUTED });
+      page.drawText(pg, { x: W - 54 - pw, y, size: 10, font: mono, color: CHOCO_MUTED });
       page.drawLine({
         start: { x: 54, y: y - 10 },
         end: { x: W - 54, y: y - 10 },
@@ -336,17 +341,17 @@ async function generateBookPdf(book) {
     }
 
     y -= 20;
-    page.drawText("Catatan Pengantar", { x: 54, y, size: 14, font: serifBold, color: COCOA_DEEP });
+    page.drawText("Catatan Pengantar", { x: 54, y, size: 14, font: serifBold, color: CHOCO_DEEP });
     y -= 24;
     const introParagraphs = [
-      `Selamat datang di edisi pembaca digital "${book.title}" karya ${book.author}. Edisi ini disiapkan khusus untuk anggota Pustaka Kicchiev agar dapat dinikmati dengan nyaman baik melalui desktop maupun perangkat seluler.`,
-      "Selama masa peminjaman 7 hari, Anda dapat berpindah halaman, menyesuaikan pembesaran teks (zoom), serta mengganti tema latar pembaca sesuai kenyamanan mata Anda. Jangan lupa memberikan rating dan ulasan setelah selesai membaca agar pembaca lain terbantu menemukan buku bermutu.",
+      `Selamat datang di edisi pembaca digital "${book.title}" karya ${book.author}. Edisi ini disiapkan khusus untuk anggota Kicchiev agar dapat dinikmati dengan nyaman baik melalui desktop maupun perangkat seluler.`,
+      "Selama masa peminjaman 7 hari, Anda dapat membaca halaman PDF, menyesuaikan pembesaran teks, serta mendengarkan versi Audiobook bila tersedia pada koleksi ini.",
     ];
 
     for (const para of introParagraphs) {
       const lines = wrapText(para, serifRegular, 12, W - 108);
       for (const line of lines) {
-        page.drawText(line, { x: 54, y, size: 12, font: serifRegular, color: COCOA_DEEP });
+        page.drawText(line, { x: 54, y, size: 12, font: serifRegular, color: CHOCO_DEEP });
         y -= 20;
       }
       y -= 12;
@@ -359,7 +364,7 @@ async function generateBookPdf(book) {
   for (let i = 0; i < 3; i++) {
     const ch = book.chapters[i] || {
       title: `Bab ${i + 1}: Penutup`,
-      paragraphs: ["Terima kasih telah membaca koleksi Pustaka Kicchiev."],
+      paragraphs: ["Terima kasih telah membaca koleksi Kicchiev."],
     };
     const page = pdfDoc.addPage([W, H]);
     page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PAPER });
@@ -383,7 +388,7 @@ async function generateBookPdf(book) {
     let y = H - 110;
     const chLines = wrapText(ch.title, serifBold, 21, W - 108);
     for (const line of chLines) {
-      page.drawText(line, { x: 54, y, size: 21, font: serifBold, color: COCOA_DEEP });
+      page.drawText(line, { x: 54, y, size: 21, font: serifBold, color: CHOCO_DEEP });
       y -= 28;
     }
     page.drawLine({
@@ -397,14 +402,14 @@ async function generateBookPdf(book) {
     const extendedParagraphs = [
       ...ch.paragraphs,
       `Dalam konteks pembahasan "${book.title}", gagasan pada bab ini menegaskan pentingnya ketekunan membaca dan berdialog dengan sumber rujukan yang terpercaya. Pembaca diajak merefleksikan bagaimana konsep yang dipaparkan ${book.author} dapat diterapkan pada kegiatan sehari-hari.`,
-      `Setelah menuntaskan bagian ini, Anda dapat langsung menuliskan ulasan pribadi pada halaman detail buku di katalog Pustaka Kicchiev atau mengembalikan buku lebih awal jika sudah selesai agar pembaca dalam antrean segera memperoleh akses.`,
+      `Setelah menuntaskan bagian ini, Anda dapat menuliskan ulasan pribadi pada halaman detail buku di katalog Kicchiev atau mengembalikan buku lebih awal agar pembaca dalam antrean segera memperoleh akses.`,
     ];
 
     for (const para of extendedParagraphs) {
       const lines = wrapText(para, serifRegular, 12.2, W - 108);
       for (const line of lines) {
         if (y < 84) break;
-        page.drawText(line, { x: 54, y, size: 12.2, font: serifRegular, color: COCOA_DEEP });
+        page.drawText(line, { x: 54, y, size: 12.2, font: serifRegular, color: CHOCO_DEEP });
         y -= 21;
       }
       y -= 14;

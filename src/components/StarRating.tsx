@@ -32,15 +32,15 @@ export function StarDisplay({
               key={star}
               className={`${iconSize} ${
                 filled
-                  ? "fill-[#D98A2B] text-[#D98A2B]"
-                  : "fill-transparent text-[#694A47]/25"
+                  ? "fill-[#C98A2E] text-[#C98A2E]"
+                  : "fill-transparent text-[#6B5850]/25"
               }`}
             />
           );
         })}
       </div>
       {showValue && (
-        <span className="text-xs font-semibold text-[#694A47] tabular-nums">
+        <span className="text-xs font-semibold text-[#6B5850] tabular-nums">
           {rating > 0 ? rating.toFixed(1) : "Baru"}
         </span>
       )}
@@ -67,29 +67,29 @@ export function StarInput({ value, onChange }: StarInputProps) {
               onClick={() => onChange(star)}
               className={`group inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
                 star === value
-                  ? "bg-[#D0F8FF] border-[#96C1C5] text-[#1E5B63] shadow-xs"
+                  ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730] shadow-xs"
                   : active
-                  ? "bg-[#FFF8EF] border-[#E3CBB1] text-[#694A47]"
-                  : "bg-[#FFF8EF]/60 border-[#E3CBB1] text-[#8A6A66] hover:border-[#694A47]/40"
+                  ? "bg-white border-[#D7E6DC] text-[#6B5850]"
+                  : "bg-[#F7FBF8] border-[#D7E6DC] text-[#88766E] hover:border-[#6B5850]/40"
               }`}
               aria-label={`Beri ${star} bintang - ${RATING_META[star].label}`}
             >
               <Star
                 className={`w-4 h-4 transition-transform group-hover:scale-110 ${
                   active
-                    ? "fill-[#D98A2B] text-[#D98A2B]"
-                    : "fill-transparent text-[#8A6A66]/50"
+                    ? "fill-[#C98A2E] text-[#C98A2E]"
+                    : "fill-transparent text-[#88766E]/50"
                 }`}
               />
               <span className="text-xs font-semibold">{star}</span>
             </button>
           );
         })}
-        <span className="ml-1 inline-flex items-center px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold">
+        <span className="ml-1 inline-flex items-center px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold">
           {meta.label}
         </span>
       </div>
-      <p className="text-xs text-[#8A6A66] italic">{meta.prompt}</p>
+      <p className="text-xs text-[#88766E] italic">{meta.prompt}</p>
     </div>
   );
 }

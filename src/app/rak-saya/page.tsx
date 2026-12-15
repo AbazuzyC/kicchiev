@@ -9,6 +9,7 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
+  Headphones,
   History,
   LogIn,
   RotateCcw,
@@ -24,7 +25,6 @@ import {
   formatRemainingTime,
   formatShortDate,
 } from "@/lib/format";
-import { getBookById } from "@/lib/library-engine";
 
 type ShelfTab = "pinjaman" | "antrean" | "riwayat" | "notifikasi";
 
@@ -41,6 +41,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
     simulateExpireLoan,
     simulateFreeCopyForQueue,
     switchDemoAccount,
+    getBookById,
     getBookAvailability,
     runReconcileNow,
   } = useLibrary();
@@ -87,40 +88,39 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
   if (!currentUser) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-8 text-center space-y-6 shadow-sm">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] flex items-center justify-center">
+        <div className="rounded-3xl bg-white border border-[#D7E6DC] p-8 text-center space-y-6 shadow-sm">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] flex items-center justify-center">
             <BookMarked className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-display text-3xl font-bold text-[#4A3230]">
-              Rak Pinjaman & Antrean Saya
+            <h1 className="font-display text-3xl font-bold text-[#4A3C36]">
+              Rak Pinjaman & Antrean
             </h1>
-            <p className="text-sm text-[#694A47] max-w-md mx-auto">
-              Masuk untuk melihat daftar buku yang sedang Anda pinjam (batas 7
-              hari), posisi antrean Anda, riwayat kedaluwarsa, dan notifikasi
-              ACC.
+            <p className="text-sm text-[#6B5850] max-w-md mx-auto">
+              Masuk untuk melihat pinjaman 7 hari, antrean, PDF & Audiobook
+              aktif, serta notifikasi ACC.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/masuk?next=/rak-saya"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#694A47] text-[#FFF0DE] text-sm font-bold hover:bg-[#4A3230] transition"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
             >
               <LogIn className="w-4 h-4" />
               Masuk Akun
             </Link>
             <Link
               href="/daftar?next=/rak-saya"
-              className="px-5 py-3 rounded-xl border border-[#E3CBB1] text-sm font-bold text-[#694A47] hover:bg-[#F2DEC6]/60 transition"
+              className="px-5 py-3 rounded-xl border border-[#D7E6DC] text-sm font-bold text-[#6B5850] hover:bg-[#EDF6EF] transition"
             >
-              Daftar Akun Baru
+              Daftar Akun
             </Link>
           </div>
 
-          <div className="pt-4 border-t border-[#E3CBB1] space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#8A6A66]">
-              Atau Coba Langsung dengan Akun Demo Pembaca
+          <div className="pt-4 border-t border-[#D7E6DC] space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#88766E]">
+              Masuk Cepat Akun Demo
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {DEMO_USERS.slice(0, 3).map((u) => (
@@ -128,9 +128,9 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                   key={u.id}
                   type="button"
                   onClick={() => switchDemoAccount(u.id)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFF0DE] border border-[#E3CBB1] hover:bg-[#D0F8FF] hover:border-[#96C1C5] text-xs font-bold text-[#4A3230] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] hover:bg-[#AEDDBB] hover:border-[#84BE96] text-xs font-bold text-[#4A3C36] transition cursor-pointer"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-[#1E5B63]" />
+                  <UserCheck className="w-3.5 h-3.5 text-[#234730]" />
                   {u.name}
                 </button>
               ))}
@@ -150,22 +150,21 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="inline-block px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold mb-2">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold mb-2">
             Rak Digital • {currentUser.name}
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#4A3230]">
-            Rak Buku & Antrean Saya
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#4A3C36]">
+            Rak Saya
           </h1>
         </div>
         <Link
           href="/katalog"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-xs sm:text-sm font-bold hover:bg-[#4A3230] transition self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs sm:text-sm font-bold hover:bg-[#4A3C36] transition self-start sm:self-auto"
         >
-          <Sparkles className="w-4 h-4 text-[#D0F8FF]" />
-          Pinjam Koleksi Lain
+          <Sparkles className="w-4 h-4 text-[#AEDDBB]" />
+          Cari Buku Lain
         </Link>
       </div>
 
@@ -181,15 +180,15 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer ${
                 active
-                  ? "bg-[#D0F8FF] border-[#96C1C5] text-[#1E5B63] shadow-xs"
-                  : "bg-[#FFF8EF] border-[#E3CBB1] text-[#694A47] hover:bg-[#F2DEC6]/60"
+                  ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730] shadow-xs"
+                  : "bg-white border-[#D7E6DC] text-[#6B5850] hover:bg-[#EDF6EF]"
               }`}
             >
               <Icon className="w-4 h-4" />
               {tab.label}
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-mono-code ${
-                  active ? "bg-[#1E5B63] text-[#D0F8FF]" : "bg-[#FFF0DE] text-[#694A47]"
+                  active ? "bg-[#234730] text-[#AEDDBB]" : "bg-[#F7FBF8] text-[#6B5850]"
                 }`}
               >
                 {tab.count}
@@ -203,16 +202,13 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
       {activeTab === "pinjaman" && (
         <div className="space-y-4">
           {activeLoans.length === 0 ? (
-            <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-10 text-center space-y-3">
-              <p className="font-display text-xl font-bold text-[#4A3230]">
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center space-y-3">
+              <p className="font-display text-xl font-bold text-[#4A3C36]">
                 Belum ada buku yang sedang dipinjam
-              </p>
-              <p className="text-sm text-[#8A6A66]">
-                Pilih buku di katalog untuk langsung membaca PDF selama 7 hari.
               </p>
               <Link
                 href="/katalog"
-                className="inline-block px-5 py-2.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-xs font-bold"
+                className="inline-block px-5 py-2.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs font-bold"
               >
                 Buka Katalog
               </Link>
@@ -231,7 +227,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                 return (
                   <div
                     key={loan.id}
-                    className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-5 flex gap-4 shadow-xs"
+                    className="rounded-3xl bg-white border border-[#D7E6DC] p-5 flex gap-4 shadow-xs"
                   >
                     <Link href={`/buku/${book.id}`} className="w-24 shrink-0">
                       <BookCover book={book} size="sm" />
@@ -240,37 +236,37 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                     <div className="min-w-0 flex-1 flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D0F8FF] text-[#1E5B63] text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#AEDDBB] text-[#234730] text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3" />
                             Copy #{loan.copyNumber} • Aktif
                           </span>
-                          {loan.fromQueue && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#FFF0DE] border border-[#E3CBB1] text-[10px] font-semibold text-[#694A47]">
-                              Dari Antrean
+                          {book.hasAudiobook && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] text-[10px] font-bold">
+                              <Headphones className="w-3 h-3" />
+                              Audiobook
                             </span>
                           )}
                         </div>
 
                         <Link href={`/buku/${book.id}`}>
-                          <h3 className="font-display font-bold text-lg text-[#4A3230] hover:underline truncate">
+                          <h3 className="font-display font-bold text-lg text-[#4A3C36] hover:underline truncate">
                             {book.title}
                           </h3>
                         </Link>
-                        <p className="text-xs text-[#8A6A66] truncate">
+                        <p className="text-xs text-[#88766E] truncate">
                           {book.author} • EISBN {book.eisbn}
                         </p>
 
-                        {/* 7-day countdown bar */}
                         <div className="mt-3 space-y-1">
                           <div className="flex items-center justify-between text-[11px] font-semibold">
-                            <span className="text-[#694A47]">Sisa Akses 7 Hari</span>
-                            <span className="font-mono-code text-[#1E5B63]">
+                            <span className="text-[#6B5850]">Sisa 7 Hari</span>
+                            <span className="font-mono-code text-[#234730]">
                               {formatRemainingTime(loan.expiresAt, now)}
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-[#F2DEC6] overflow-hidden">
+                          <div className="h-2 rounded-full bg-[#EDF6EF] overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#1E5B63]"
+                              className="h-full rounded-full bg-[#6B5850]"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
@@ -280,15 +276,24 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/baca/${book.id}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold hover:brightness-95 transition"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] transition"
                         >
-                          <BookOpen className="w-3.5 h-3.5" />
+                          <BookOpen className="w-3.5 h-3.5 text-[#AEDDBB]" />
                           Baca PDF
                         </Link>
+                        {book.hasAudiobook && (
+                          <Link
+                            href={`/baca/${book.id}?mode=audio`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition"
+                          >
+                            <Headphones className="w-3.5 h-3.5" />
+                            Audiobook
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => returnBook(loan.id)}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#694A47] text-[#FFF0DE] text-xs font-bold hover:bg-[#4A3230] transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] text-xs font-bold hover:bg-[#EDF6EF] transition cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           Kembalikan
@@ -296,7 +301,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                         <button
                           type="button"
                           onClick={() => simulateExpireLoan(loan.id)}
-                          className="px-3 py-2 rounded-xl bg-[#FCE8E4] text-[#B84A39] text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                          className="px-3 py-2 rounded-xl bg-[#FBECE9] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
                         >
                           Simulasi 7 Hari Berlalu
                         </button>
@@ -314,17 +319,13 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
       {activeTab === "antrean" && (
         <div className="space-y-4">
           {userQueues.length === 0 ? (
-            <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-10 text-center space-y-3">
-              <p className="font-display text-xl font-bold text-[#4A3230]">
-                Anda tidak memiliki antrean aktif
-              </p>
-              <p className="text-sm text-[#8A6A66]">
-                Buku yang sedang dipinjam penuh oleh pembaca lain dapat Anda
-                antrekan di halaman detailnya.
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center space-y-3">
+              <p className="font-display text-xl font-bold text-[#4A3C36]">
+                Tidak ada antrean aktif
               </p>
               <Link
                 href="/katalog?status=antre"
-                className="inline-block px-5 py-2.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-xs font-bold"
+                className="inline-block px-5 py-2.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs font-bold"
               >
                 Lihat Buku yang Sedang Antre
               </Link>
@@ -341,7 +342,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                 return (
                   <div
                     key={entry.id}
-                    className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-5 flex gap-4 shadow-xs"
+                    className="rounded-3xl bg-white border border-[#D7E6DC] p-5 flex gap-4 shadow-xs"
                   >
                     <Link href={`/buku/${book.id}`} className="w-24 shrink-0">
                       <BookCover book={book} size="sm" />
@@ -350,21 +351,21 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                     <div className="min-w-0 flex-1 flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-[11px] font-bold">
                             <Clock className="w-3 h-3" />
-                            Posisi Antrean #{position || 1}
+                            Posisi #{position || 1}
                           </span>
-                          <span className="text-[11px] text-[#8A6A66]">
+                          <span className="text-[11px] text-[#88766E]">
                             Masuk {formatShortDate(entry.joinedAt)}
                           </span>
                         </div>
                         <Link href={`/buku/${book.id}`}>
-                          <h3 className="font-display font-bold text-lg text-[#4A3230] hover:underline truncate">
+                          <h3 className="font-display font-bold text-lg text-[#4A3C36] hover:underline truncate">
                             {book.title}
                           </h3>
                         </Link>
-                        <p className="text-xs text-[#8A6A66] mt-0.5">
-                          {book.totalCopies} eksemplar total •{" "}
+                        <p className="text-xs text-[#88766E] mt-0.5">
+                          {book.totalCopies} eksemplar •{" "}
                           {avail.soonestReturnAt
                             ? `Copy tercepat kembali ${formatRemainingTime(
                                 avail.soonestReturnAt,
@@ -378,7 +379,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                         <button
                           type="button"
                           onClick={() => simulateFreeCopyForQueue(book.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
                           Simulasi Copy Tersedia (ACC)
@@ -386,7 +387,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                         <button
                           type="button"
                           onClick={() => cancelQueue(book.id)}
-                          className="px-3.5 py-2 rounded-xl border border-[#E3CBB1] text-xs font-bold text-[#694A47] hover:bg-[#FCE8E4] hover:text-[#B84A39] transition cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-[#D7E6DC] text-xs font-bold text-[#6B5850] hover:bg-[#FBECE9] hover:text-[#A64438] transition cursor-pointer"
                         >
                           Batalkan
                         </button>
@@ -404,8 +405,8 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
       {activeTab === "riwayat" && (
         <div className="space-y-3">
           {historyLoans.length === 0 ? (
-            <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-10 text-center text-sm text-[#8A6A66]">
-              Belum ada riwayat peminjaman yang selesai atau kedaluwarsa.
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center text-sm text-[#88766E]">
+              Belum ada riwayat peminjaman.
             </div>
           ) : (
             historyLoans.map((loan) => {
@@ -415,29 +416,29 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
               return (
                 <div
                   key={loan.id}
-                  className="rounded-2xl bg-[#FFF8EF] border border-[#E3CBB1] p-4 flex flex-wrap items-center justify-between gap-4"
+                  className="rounded-2xl bg-white border border-[#D7E6DC] p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                           isExpired
-                            ? "bg-[#FCE8E4] text-[#B84A39]"
-                            : "bg-[#F2DEC6] text-[#694A47]"
+                            ? "bg-[#FBECE9] text-[#A64438]"
+                            : "bg-[#EDF6EF] text-[#234730]"
                         }`}
                       >
                         {isExpired
                           ? "Masa Pinjam 7 Hari Habis (Akses Ditutup)"
                           : "Dikembalikan Lebih Awal"}
                       </span>
-                      <span className="font-mono-code text-[11px] text-[#8A6A66]">
+                      <span className="font-mono-code text-[11px] text-[#88766E]">
                         Copy #{loan.copyNumber}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-base text-[#4A3230]">
+                    <h3 className="font-display font-bold text-base text-[#4A3C36]">
                       {book.title}
                     </h3>
-                    <p className="text-xs text-[#8A6A66]">
+                    <p className="text-xs text-[#88766E]">
                       Dipinjam {formatShortDate(loan.borrowedAt)} • Berakhir{" "}
                       {formatShortDate(loan.returnedAt || loan.expiresAt)}
                     </p>
@@ -445,7 +446,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
 
                   <Link
                     href={`/buku/${book.id}`}
-                    className="px-4 py-2 rounded-xl bg-[#694A47] text-[#FFF0DE] text-xs font-bold hover:bg-[#4A3230] transition"
+                    className="px-4 py-2 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] transition"
                   >
                     Pinjam / Antre Lagi
                   </Link>
@@ -460,15 +461,14 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
       {activeTab === "notifikasi" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-[#8A6A66]">
-              Pemberitahuan otomatis saat antrean di-ACC atau masa pinjam 7 hari
-              berakhir.
+            <p className="text-xs text-[#88766E]">
+              Notifikasi otomatis ACC antrean dan masa pinjam 7 hari.
             </p>
             {unreadNotificationsCount > 0 && (
               <button
                 type="button"
                 onClick={markAllNotificationsRead}
-                className="px-3.5 py-1.5 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold cursor-pointer"
               >
                 Tandai Semua Dibaca
               </button>
@@ -476,7 +476,7 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
           </div>
 
           {userNotifications.length === 0 ? (
-            <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-10 text-center text-sm text-[#8A6A66]">
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center text-sm text-[#88766E]">
               Belum ada notifikasi.
             </div>
           ) : (
@@ -488,19 +488,19 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                   onClick={() => markNotificationRead(notif.id)}
                   className={`block rounded-2xl border p-4 transition ${
                     notif.read
-                      ? "bg-[#FFF8EF] border-[#E3CBB1]"
-                      : "bg-[#D0F8FF]/45 border-[#96C1C5]"
+                      ? "bg-white border-[#D7E6DC]"
+                      : "bg-[#AEDDBB]/35 border-[#84BE96]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display font-bold text-sm text-[#4A3230]">
+                    <span className="font-display font-bold text-sm text-[#4A3C36]">
                       {notif.bookTitle}
                     </span>
-                    <span className="text-[11px] text-[#8A6A66]">
+                    <span className="text-[11px] text-[#88766E]">
                       {formatDateTime(notif.createdAt)}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#694A47] mt-1">
+                  <p className="text-xs sm:text-sm text-[#6B5850] mt-1">
                     {notif.message}
                   </p>
                 </Link>
@@ -529,7 +529,7 @@ export default function RakSayaPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-center text-sm text-[#8A6A66]">
+        <div className="max-w-7xl mx-auto px-4 py-12 text-center text-sm text-[#88766E]">
           Memuat Rak Saya...
         </div>
       }

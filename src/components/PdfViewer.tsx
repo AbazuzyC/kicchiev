@@ -12,20 +12,19 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { generateClientBookPdf } from "@/lib/client-pdf-generator";
+import type { Book } from "@/types/library";
 
-type ReaderTheme = "cream" | "light" | "dark";
+type ReaderTheme = "mint" | "light" | "dark";
 type ViewMode = "single" | "scroll";
 
 interface PdfViewerProps {
-  pdfUrl: string;
-  title: string;
+  book: Book;
 }
 
 interface PdfDocLike {
   numPages: number;
   getPage: (num: number) => Promise<PdfPageLike>;
-  cleanup?: () => Promise<void>;
-  destroy?: () => Promise<void>;
 }
 
 interface PdfPageLike {
@@ -80,8 +79,12 @@ function PdfPageCanvas({
         });
         await activeRenderTask.promise;
       } catch (err) {
-        // Ignore expected render cancellation when zooming/paging rapidly
-        if (err && typeof err === "object" && "name" in err && err.name === "RenderingCancelledException") {
+        if (
+          err &&
+          typeof err === "object" &&
+          "name" in err &&
+          err.name === "RenderingCancelledException"
+        ) {
           return;
         }
       } finally {
@@ -104,24 +107,24 @@ function PdfPageCanvas({
   }, [pdfDoc, pageNumber, scale]);
 
   return (
-    <div className="relative inline-block shadow-xl rounded-lg overflow-hidden border border-[#694A47]/20 bg-[#FFF8EF]">
+    <div className="relative inline-block shadow-lg rounded-lg overflow-hidden border border-[#6B5850]/20 bg-white">
       <canvas ref={canvasRef} className="block max-w-full h-auto" />
       {rendering && (
-        <div className="absolute inset-0 bg-[#FFF0DE]/50 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#694A47]" />
+        <div className="absolute inset-0 bg-[#F7FBF8]/60 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-[#6B5850]" />
         </div>
       )}
     </div>
   );
 }
 
-export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
+export function PdfViewer({ book }: PdfViewerProps) {
   const [pdfDoc, setPdfDoc] = useState<PdfDocLike | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageInput, setPageInput] = useState("1");
   const [scale, setScale] = useState(1.1);
-  const [theme, setTheme] = useState<ReaderTheme>("cream");
+  const [theme, setTheme] = useState<ReaderTheme>("mint");
   const [viewMode, setViewMode] = useState<ViewMode>("single");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -137,7 +140,11 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
-        const loadingTask = pdfjs.getDocument({ url: pdfUrl });
+        const loadingTask =
+          book.pdfUrl === "generated"
+            ? pdfjs.getDocument({ data: await generateClientBookPdf(book) })
+            : pdfjs.getDocument({ url: book.pdfUrl });
+
         activeTask = loadingTask;
         const doc = (await loadingTask.promise) as unknown as PdfDocLike;
         if (cancelled) {
@@ -169,7 +176,7 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
         activeTask.destroy().catch(() => {});
       }
     };
-  }, [pdfUrl]);
+  }, [book]);
 
   const goToPage = (target: number) => {
     if (numPages <= 0) return;
@@ -189,39 +196,38 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
   };
 
   const backdropClass = {
-    cream: "bg-[#F2DEC6]/75",
+    mint: "bg-[#EDF6EF]",
     light: "bg-neutral-200",
-    dark: "bg-[#2C201F]",
+    dark: "bg-[#2C2420]",
   }[theme];
 
   return (
-    <div className="rounded-3xl border border-[#E3CBB1] bg-[#FFF8EF] overflow-hidden shadow-lg">
+    <div className="rounded-3xl border border-[#D7E6DC] bg-white overflow-hidden shadow-sm">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#FFF0DE] border-b border-[#E3CBB1]">
-        {/* Page controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#F7FBF8] border-b border-[#D7E6DC]">
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={viewMode === "scroll" || currentPage <= 1}
             onClick={() => goToPage(currentPage - 1)}
-            className="p-2 rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] text-[#694A47] disabled:opacity-40 hover:bg-[#D0F8FF] transition cursor-pointer disabled:cursor-not-allowed"
+            className="p-2 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] disabled:opacity-40 hover:bg-[#AEDDBB] transition cursor-pointer disabled:cursor-not-allowed"
             aria-label="Halaman sebelumnya"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
           <form onSubmit={handlePageJump} className="flex items-center gap-1.5 text-xs">
-            <span className="text-[#8A6A66] hidden sm:inline">Hal.</span>
+            <span className="text-[#88766E] hidden sm:inline">Hal.</span>
             <input
               type="text"
               inputMode="numeric"
               value={pageInput}
               disabled={viewMode === "scroll"}
               onChange={(e) => setPageInput(e.target.value)}
-              className="w-11 py-1 text-center rounded-lg border border-[#E3CBB1] bg-[#FFF8EF] font-mono-code font-bold text-[#4A3230] disabled:opacity-50"
+              className="w-11 py-1 text-center rounded-lg border border-[#D7E6DC] bg-white font-mono-code font-bold text-[#4A3C36] disabled:opacity-50"
               aria-label="Nomor halaman"
             />
-            <span className="font-mono-code text-[#694A47] font-semibold">
+            <span className="font-mono-code text-[#6B5850] font-semibold">
               / {numPages || "-"}
             </span>
           </form>
@@ -230,24 +236,22 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
             type="button"
             disabled={viewMode === "scroll" || currentPage >= numPages}
             onClick={() => goToPage(currentPage + 1)}
-            className="p-2 rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] text-[#694A47] disabled:opacity-40 hover:bg-[#D0F8FF] transition cursor-pointer disabled:cursor-not-allowed"
+            className="p-2 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] disabled:opacity-40 hover:bg-[#AEDDBB] transition cursor-pointer disabled:cursor-not-allowed"
             aria-label="Halaman berikutnya"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* View mode + Zoom + Theme */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* View mode toggle */}
-          <div className="inline-flex rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] p-0.5">
+          <div className="inline-flex rounded-xl border border-[#D7E6DC] bg-white p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("single")}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 viewMode === "single"
-                  ? "bg-[#D0F8FF] text-[#1E5B63]"
-                  : "text-[#694A47]"
+                  ? "bg-[#AEDDBB] text-[#234730]"
+                  : "text-[#6B5850]"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -258,8 +262,8 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
               onClick={() => setViewMode("scroll")}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 viewMode === "scroll"
-                  ? "bg-[#D0F8FF] text-[#1E5B63]"
-                  : "text-[#694A47]"
+                  ? "bg-[#AEDDBB] text-[#234730]"
+                  : "text-[#6B5850]"
               }`}
             >
               <ScrollText className="w-3.5 h-3.5" />
@@ -267,49 +271,47 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
             </button>
           </div>
 
-          {/* Zoom controls */}
-          <div className="inline-flex items-center gap-1 rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] px-2 py-1">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-[#D7E6DC] bg-white px-2 py-1">
             <button
               type="button"
               onClick={() => setScale((s) => Math.max(0.75, Number((s - 0.15).toFixed(2))))}
-              className="p-1 rounded-md text-[#694A47] hover:bg-[#F2DEC6] cursor-pointer"
+              className="p-1 rounded-md text-[#6B5850] hover:bg-[#EDF6EF] cursor-pointer"
               aria-label="Perkecil zoom"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="font-mono-code text-xs font-bold text-[#4A3230] min-w-11 text-center">
+            <span className="font-mono-code text-xs font-bold text-[#4A3C36] min-w-11 text-center">
               {Math.round(scale * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setScale((s) => Math.min(1.75, Number((s + 0.15).toFixed(2))))}
-              className="p-1 rounded-md text-[#694A47] hover:bg-[#F2DEC6] cursor-pointer"
+              className="p-1 rounded-md text-[#6B5850] hover:bg-[#EDF6EF] cursor-pointer"
               aria-label="Perbesar zoom"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Theme switcher */}
-          <div className="inline-flex rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] p-0.5">
+          <div className="inline-flex rounded-xl border border-[#D7E6DC] bg-white p-0.5">
             <button
               type="button"
-              onClick={() => setTheme("cream")}
+              onClick={() => setTheme("mint")}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                theme === "cream"
-                  ? "bg-[#694A47] text-[#FFF0DE]"
-                  : "text-[#694A47]"
+                theme === "mint"
+                  ? "bg-[#6B5850] text-[#F7FBF8]"
+                  : "text-[#6B5850]"
               }`}
             >
-              Krem
+              Mint
             </button>
             <button
               type="button"
               onClick={() => setTheme("light")}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                 theme === "light"
-                  ? "bg-[#694A47] text-[#FFF0DE]"
-                  : "text-[#694A47]"
+                  ? "bg-[#6B5850] text-[#F7FBF8]"
+                  : "text-[#6B5850]"
               }`}
               title="Latar Terang"
             >
@@ -320,8 +322,8 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
               onClick={() => setTheme("dark")}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                 theme === "dark"
-                  ? "bg-[#694A47] text-[#FFF0DE]"
-                  : "text-[#694A47]"
+                  ? "bg-[#6B5850] text-[#F7FBF8]"
+                  : "text-[#6B5850]"
               }`}
               title="Latar Gelap"
             >
@@ -334,21 +336,21 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
       {/* Canvas Viewport */}
       <div
         className={`min-h-[600px] max-h-[78vh] overflow-auto p-4 sm:p-8 flex flex-col items-center gap-6 transition-colors ${backdropClass}`}
-        aria-label={`Pembaca PDF untuk ${title}`}
+        aria-label={`Pembaca PDF untuk ${book.title}`}
       >
         {loading && (
           <div className="my-auto flex flex-col items-center gap-3 text-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-[#694A47]" />
-            <p className="text-sm font-semibold text-[#694A47]">
-              Menyiapkan halaman PDF “{title}”...
+            <Loader2 className="w-8 h-8 animate-spin text-[#6B5850]" />
+            <p className="text-sm font-semibold text-[#6B5850]">
+              Menyiapkan halaman PDF “{book.title}”...
             </p>
           </div>
         )}
 
         {error && !loading && (
-          <div className="my-auto max-w-md rounded-2xl bg-[#FCE8E4] border border-[#E0A79E] p-6 text-center space-y-2">
-            <p className="font-bold text-[#B84A39]">Gagal Memuat PDF</p>
-            <p className="text-xs text-[#694A47]">{error}</p>
+          <div className="my-auto max-w-md rounded-2xl bg-[#FBECE9] border border-[#E5B5AE] p-6 text-center space-y-2">
+            <p className="font-bold text-[#A64438]">Gagal Memuat PDF</p>
+            <p className="text-xs text-[#6B5850]">{error}</p>
           </div>
         )}
 
@@ -366,7 +368,7 @@ export function PdfViewer({ pdfUrl, title }: PdfViewerProps) {
                   <PdfPageCanvas pdfDoc={pdfDoc} pageNumber={pg} scale={scale} />
                   <span
                     className={`text-[11px] font-mono-code ${
-                      theme === "dark" ? "text-[#FFF0DE]/70" : "text-[#8A6A66]"
+                      theme === "dark" ? "text-[#F7FBF8]/70" : "text-[#88766E]"
                     }`}
                   >
                     Halaman {pg} dari {numPages}

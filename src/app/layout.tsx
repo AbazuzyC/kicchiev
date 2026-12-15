@@ -26,9 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pustaka Kicchiev — Perpustakaan Digital Online",
+  title: "Kicchiev — Perpustakaan Digital",
   description:
-    "Katalog perpustakaan digital online ala iPusnas dengan sistem multi-eksemplar, antrean otomatis, pembaca PDF terintegrasi, batas pinjam 7 hari, serta rating dan ulasan pembaca.",
+    "Katalog perpustakaan digital Kicchiev dengan multi-eksemplar, antrean otomatis, pembaca PDF, versi audiobook, batas pinjam 7 hari, dan ulasan pembaca.",
 };
 
 export default function RootLayout({
@@ -41,11 +41,11 @@ export default function RootLayout({
       lang="id"
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FFF0DE] text-[#694A47]">
+      <body className="min-h-full flex flex-col bg-[#F7FBF8] text-[#6B5850]">
         <LibraryProvider>
           <Suspense
             fallback={
-              <header className="h-18 bg-[#FFF0DE] border-b border-[#E3CBB1]" />
+              <header className="h-16 bg-[#F7FBF8] border-b border-[#D7E6DC]" />
             }
           >
             <Navbar />

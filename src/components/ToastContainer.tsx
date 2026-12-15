@@ -17,10 +17,10 @@ export function ToastContainer() {
       {toasts.map((toast) => {
         const toneStyles =
           toast.tone === "mint"
-            ? "bg-[#D0F8FF] border-[#96C1C5] text-[#1E5B63]"
+            ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730]"
             : toast.tone === "alert"
-            ? "bg-[#FCE8E4] border-[#E0A79E] text-[#B84A39]"
-            : "bg-[#694A47] border-[#4A3230] text-[#FFF0DE]";
+            ? "bg-[#FBECE9] border-[#E5B5AE] text-[#A64438]"
+            : "bg-[#6B5850] border-[#4A3C36] text-[#F7FBF8]";
 
         const Icon =
           toast.tone === "mint"

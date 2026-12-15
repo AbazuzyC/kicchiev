@@ -11,6 +11,18 @@ export interface BookChapter {
   paragraphs: string[];
 }
 
+export interface AudiobookTrack {
+  title: string;
+  durationSec: number;
+  transcript: string;
+}
+
+export interface AudiobookInfo {
+  narrator: string;
+  durationLabel: string;
+  tracks: AudiobookTrack[];
+}
+
 export interface BookCoverTheme {
   bg: string;
   accent: string;
@@ -33,9 +45,33 @@ export interface Book {
   synopsis: string;
   pdfUrl: string;
   featured: boolean;
+  hasAudiobook: boolean;
+  audiobook?: AudiobookInfo;
   coverTheme: BookCoverTheme;
   chapters: BookChapter[];
 }
+
+export interface NewBookInput {
+  title: string;
+  subtitle: string;
+  author: string;
+  publisher: string;
+  year: number;
+  eisbn: string;
+  category: string;
+  pages: number;
+  language: string;
+  totalCopies: number;
+  synopsis: string;
+  hasAudiobook: boolean;
+  narrator?: string;
+  durationLabel?: string;
+  audioScript?: string;
+  coverBg?: string;
+  coverPattern?: CoverPattern;
+}
+
+export type UserRole = "user" | "admin";
 
 export interface UserAccount {
   id: string;
@@ -43,6 +79,7 @@ export interface UserAccount {
   username: string;
   email: string;
   password: string;
+  role: UserRole;
   avatarInitials: string;
   joinedAt: number;
 }
@@ -103,6 +140,7 @@ export interface NotificationItem {
 
 export interface LibraryState {
   version: number;
+  books: Book[];
   users: UserAccount[];
   currentUserId: string | null;
   loans: Loan[];
@@ -139,5 +177,5 @@ export interface ToastMessage {
   id: string;
   title: string;
   description?: string;
-  tone: "mint" | "cocoa" | "alert";
+  tone: "mint" | "choco" | "alert";
 }

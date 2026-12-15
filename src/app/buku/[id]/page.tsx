@@ -13,6 +13,7 @@ import {
   Clock,
   FileText,
   Hash,
+  Headphones,
   MessageSquare,
   RotateCcw,
   Sparkles,
@@ -32,7 +33,6 @@ import {
   formatShortDate,
   getInitials,
 } from "@/lib/format";
-import { getBookById } from "@/lib/library-engine";
 import type { RatingValue, Review } from "@/types/library";
 
 function BookReviewForm({
@@ -83,7 +83,7 @@ function BookReviewForm({
           value={reviewTitle}
           onChange={(e) => setReviewTitle(e.target.value)}
           placeholder={`Judul singkat ulasan (opsional, mis. "${RATING_META[ratingInput].defaultHeadline}")`}
-          className="w-full px-4 py-2.5 rounded-xl bg-[#FFF0DE]/60 border border-[#E3CBB1] text-sm text-[#4A3230] placeholder:text-[#8A6A66] focus:outline-none focus:border-[#694A47]"
+          className="w-full px-4 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36] placeholder:text-[#88766E] focus:outline-none focus:border-[#6B5850]"
         />
         <textarea
           rows={3}
@@ -91,19 +91,19 @@ function BookReviewForm({
           value={reviewComment}
           onChange={(e) => setReviewComment(e.target.value)}
           placeholder={RATING_META[ratingInput].prompt}
-          className="w-full px-4 py-3 rounded-xl bg-[#FFF0DE]/60 border border-[#E3CBB1] text-sm text-[#4A3230] placeholder:text-[#8A6A66] focus:outline-none focus:border-[#694A47]"
+          className="w-full px-4 py-3 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36] placeholder:text-[#88766E] focus:outline-none focus:border-[#6B5850]"
         />
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[11px] text-[#8A6A66]">
+        <span className="text-[11px] text-[#88766E]">
           Mengulas sebagai <strong>{userName}</strong>
         </span>
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#694A47] text-[#FFF0DE] text-xs sm:text-sm font-bold hover:bg-[#4A3230] transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs sm:text-sm font-bold hover:bg-[#4A3C36] transition cursor-pointer"
         >
-          <MessageSquare className="w-4 h-4 text-[#D0F8FF]" />
+          <MessageSquare className="w-4 h-4 text-[#AEDDBB]" />
           {existingReview ? "Simpan Perubahan" : "Kirim Ulasan"}
         </button>
       </div>
@@ -114,10 +114,10 @@ function BookReviewForm({
 function BookDetailContent() {
   const params = useParams<{ id: string }>();
   const bookId = params?.id || "";
-  const book = getBookById(bookId);
 
   const {
     currentUser,
+    getBookById,
     getBookAvailability,
     getBookRatingStats,
     getUserBookStatus,
@@ -133,17 +133,16 @@ function BookDetailContent() {
     runReconcileNow,
   } = useLibrary();
 
+  const book = getBookById(bookId);
   const [now, setNow] = useState<number>(SEED_BASE_TIME);
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [ratingFilter, setRatingFilter] = useState<number>(0);
 
-  // Review form state
   const existingUserReview = useMemo(() => {
     if (!currentUser || !book) return undefined;
     return getBookReviews(book.id).find((r) => r.userId === currentUser.id);
   }, [currentUser, book, getBookReviews]);
 
-  // Tick every second so countdown and 7-day expiry happen live
   useEffect(() => {
     const syncTimer = window.setTimeout(() => setNow(Date.now()), 0);
     const id = window.setInterval(() => {
@@ -155,7 +154,11 @@ function BookDetailContent() {
     };
   }, []);
 
-  const userStatusForEffect = book ? getUserBookStatus(book.id) : null;
+  const userStatusForEffect = useMemo(
+    () => (book ? getUserBookStatus(book.id) : null),
+    [book, getUserBookStatus]
+  );
+
   useEffect(() => {
     if (
       userStatusForEffect?.kind === "active_loan" &&
@@ -169,15 +172,15 @@ function BookDetailContent() {
   if (!book) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <h1 className="font-display text-3xl font-bold text-[#4A3230]">
+        <h1 className="font-display text-3xl font-bold text-[#4A3C36]">
           Buku Tidak Ditemukan
         </h1>
-        <p className="text-sm text-[#8A6A66]">
-          Judul yang Anda cari tidak tersedia di katalog Pustaka Kicchiev.
+        <p className="text-sm text-[#88766E]">
+          Judul yang Anda cari tidak tersedia di katalog Kicchiev.
         </p>
         <Link
           href="/katalog"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#694A47] text-[#FFF0DE] text-sm font-semibold"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6B5850] text-[#F7FBF8] text-sm font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Katalog
@@ -202,39 +205,37 @@ function BookDetailContent() {
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/katalog"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#694A47] hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#6B5850] hover:underline"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Katalog
         </Link>
-        <span className="font-mono-code text-xs text-[#8A6A66]">
+        <span className="font-mono-code text-xs text-[#88766E]">
           EISBN {book.eisbn}
         </span>
       </div>
 
-      {/* MAIN HERO DETAIL CARD */}
-      <section className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-6 sm:p-8 shadow-sm">
+      {/* MAIN DETAIL CARD */}
+      <section className="rounded-3xl bg-white border border-[#D7E6DC] p-6 sm:p-8 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Cover Column */}
+          {/* Left Cover & Copy Slots */}
           <div className="lg:col-span-4 max-w-xs mx-auto lg:max-w-none w-full space-y-4">
             <BookCover book={book} size="lg" />
 
-            {/* Quick copy summary bar */}
-            <div className="rounded-2xl bg-[#FFF0DE] border border-[#E3CBB1] p-4 space-y-2.5">
+            <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#4A3230]">Ketersediaan Eksemplar</span>
+                <span className="text-[#4A3C36]">Eksemplar Digital</span>
                 <span
                   className={`px-2.5 py-0.5 rounded-full font-mono-code ${
                     availability.availableCopies > 0
-                      ? "bg-[#D0F8FF] text-[#1E5B63]"
-                      : "bg-[#FCE8E4] text-[#B84A39]"
+                      ? "bg-[#AEDDBB] text-[#234730]"
+                      : "bg-[#FBECE9] text-[#A64438]"
                   }`}
                 >
                   {availability.availableCopies}/{availability.totalCopies} Tersedia
                 </span>
               </div>
 
-              {/* Individual copy slots */}
               <div className="grid grid-cols-1 gap-1.5">
                 {Array.from({ length: book.totalCopies }, (_, idx) => {
                   const copyNum = idx + 1;
@@ -246,8 +247,8 @@ function BookDetailContent() {
                       key={copyNum}
                       className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] border ${
                         holder
-                          ? "bg-[#FFF8EF] border-[#E3CBB1] text-[#694A47]"
-                          : "bg-[#D0F8FF]/70 border-[#96C1C5] text-[#1E5B63] font-semibold"
+                          ? "bg-white border-[#D7E6DC] text-[#6B5850]"
+                          : "bg-[#AEDDBB]/55 border-[#84BE96] text-[#234730] font-semibold"
                       }`}
                     >
                       <span className="font-mono-code font-bold">
@@ -268,122 +269,136 @@ function BookDetailContent() {
             </div>
           </div>
 
-          {/* Right Metadata & Borrow/Queue Action Column */}
+          {/* Right Metadata & Actions */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/katalog?kategori=${encodeURIComponent(book.category)}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] text-xs font-bold"
                 >
                   <Tag className="w-3.5 h-3.5" />
                   {book.category}
                 </Link>
 
+                {book.hasAudiobook ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold">
+                    <Headphones className="w-3.5 h-3.5" />
+                    PDF + Audiobook ({book.audiobook?.durationLabel})
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] text-[#6B5850] text-xs font-semibold">
+                    <FileText className="w-3.5 h-3.5" />
+                    PDF Saja
+                  </span>
+                )}
+
                 <a
                   href="#ulasan"
-                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF0DE] border border-[#E3CBB1] hover:border-[#694A47]/40 transition"
+                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] hover:border-[#6B5850]/40 transition"
                 >
                   <StarDisplay rating={ratingStats.average} size="xs" showValue />
-                  <span className="text-xs font-semibold text-[#694A47]">
+                  <span className="text-xs font-semibold text-[#6B5850]">
                     ({ratingStats.count} ulasan)
                   </span>
                 </a>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#4A3230] leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#4A3C36] leading-tight">
                 {book.title}
               </h1>
-              <p className="text-base sm:text-lg text-[#8A6A66]">{book.subtitle}</p>
+              <p className="text-base sm:text-lg text-[#88766E]">{book.subtitle}</p>
             </div>
 
-            {/* Metadata Grid: Pengarang, Penerbit, Tahun Terbit, EISBN, Kategori */}
+            {/* Metadata Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
                   <User className="w-3.5 h-3.5" />
                   Pengarang
                 </p>
-                <p className="text-sm font-bold text-[#4A3230] mt-1">
+                <p className="text-sm font-bold text-[#4A3C36] mt-1">
                   {book.author}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5" />
                   Penerbit
                 </p>
-                <p className="text-sm font-bold text-[#4A3230] mt-1">
+                <p className="text-sm font-bold text-[#4A3C36] mt-1">
                   {book.publisher}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
                   Tahun Terbit
                 </p>
-                <p className="text-sm font-bold text-[#4A3230] mt-1">
+                <p className="text-sm font-bold text-[#4A3C36] mt-1">
                   {book.year}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
                   <Hash className="w-3.5 h-3.5" />
                   EISBN
                 </p>
-                <p className="font-mono-code text-sm font-bold text-[#4A3230] mt-1">
+                <p className="font-mono-code text-sm font-bold text-[#4A3C36] mt-1">
                   {book.eisbn}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
                   <Tag className="w-3.5 h-3.5" />
                   Kategori
                 </p>
-                <p className="text-sm font-bold text-[#4A3230] mt-1">
+                <p className="text-sm font-bold text-[#4A3C36] mt-1">
                   {book.category}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF0DE]/70 border border-[#E3CBB1] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A66] flex items-center gap-1">
-                  <FileText className="w-3.5 h-3.5" />
-                  Format & Tebal
+              <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#88766E] flex items-center gap-1">
+                  <Headphones className="w-3.5 h-3.5" />
+                  Versi Audiobook
                 </p>
-                <p className="text-sm font-bold text-[#4A3230] mt-1">
-                  {book.pages} Halaman • PDF ({book.language})
+                <p className="text-sm font-bold text-[#4A3C36] mt-1">
+                  {book.hasAudiobook && book.audiobook
+                    ? `Tersedia • ${book.audiobook.narrator}`
+                    : "Tidak tersedia (PDF saja)"}
                 </p>
               </div>
             </div>
 
-            {/* SMART BORROW / QUEUE / READ PANEL */}
-            <div className="rounded-2xl border-2 border-[#694A47]/20 bg-[#FFF0DE] p-5 space-y-4">
+            {/* SMART BORROW / QUEUE / READ & AUDIOBOOK PANEL */}
+            <div className="rounded-2xl border-2 border-[#D7E6DC] bg-[#EDF6EF]/60 p-5 space-y-4">
               {!currentUser ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <p className="font-bold text-[#4A3230]">
+                    <p className="font-bold text-[#4A3C36]">
                       Masuk untuk meminjam atau masuk antrean
                     </p>
-                    <p className="text-xs text-[#694A47] mt-0.5">
+                    <p className="text-xs text-[#6B5850] mt-0.5">
                       {availability.availableCopies > 0
-                        ? `Saat ini tersedia ${availability.availableCopies} dari ${availability.totalCopies} eksemplar (durasi baca 7 hari).`
-                        : `Semua ${availability.totalCopies} eksemplar sedang dipinjam. ${availability.queueCount} pembaca sedang mengantre.`}
+                        ? `Tersedia ${availability.availableCopies} dari ${availability.totalCopies} eksemplar (7 hari).`
+                        : `Semua ${availability.totalCopies} eksemplar dipinjam. ${availability.queueCount} dalam antrean.`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
                       href={`/masuk?next=/buku/${book.id}`}
-                      className="px-5 py-2.5 rounded-xl bg-[#694A47] text-[#FFF0DE] text-sm font-bold hover:bg-[#4A3230] transition"
+                      className="px-5 py-2.5 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
                     >
                       Masuk Akun
                     </Link>
                     <Link
                       href={`/daftar?next=/buku/${book.id}`}
-                      className="px-4 py-2.5 rounded-xl border border-[#694A47]/35 text-[#694A47] text-sm font-bold hover:bg-[#F2DEC6] transition"
+                      className="px-4 py-2.5 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] text-sm font-bold hover:bg-[#EDF6EF] transition"
                     >
                       Daftar
                     </Link>
@@ -393,49 +408,60 @@ function BookDetailContent() {
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Di-ACC • Copy #{userStatus.activeLoan.copyNumber} Aktif
                       </span>
                       {userStatus.activeLoan.fromQueue && (
-                        <span className="text-[11px] font-semibold text-[#1E5B63] bg-[#D0F8FF]/60 px-2.5 py-0.5 rounded-full">
-                          Dipromosikan dari Antrean
+                        <span className="text-[11px] font-semibold text-[#234730] bg-white px-2.5 py-0.5 rounded-full border border-[#D7E6DC]">
+                          Dari Antrean
                         </span>
                       )}
                     </div>
-                    <span className="font-mono-code text-xs font-bold text-[#694A47] bg-[#FFF8EF] px-3 py-1 rounded-full border border-[#E3CBB1]">
+                    <span className="font-mono-code text-xs font-bold text-[#6B5850] bg-white px-3 py-1 rounded-full border border-[#D7E6DC]">
                       {formatRemainingTime(userStatus.activeLoan.expiresAt, now)}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#694A47]">
-                    Akses PDF Reader berlaku hingga{" "}
+                  <p className="text-xs text-[#6B5850]">
+                    Akses berlaku hingga{" "}
                     <strong>
                       {formatShortDate(userStatus.activeLoan.expiresAt)}
                     </strong>{" "}
-                    (maksimal 7 hari dari waktu peminjaman).
+                    (maksimal 7 hari).
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Link
                       href={`/baca/${book.id}`}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-sm font-bold hover:brightness-95 transition shadow-xs"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition shadow-xs"
                     >
-                      <BookOpen className="w-4 h-4" />
-                      Baca PDF Sekarang
+                      <BookOpen className="w-4 h-4 text-[#AEDDBB]" />
+                      Baca PDF
                     </Link>
+
+                    {book.hasAudiobook && (
+                      <Link
+                        href={`/baca/${book.id}?mode=audio`}
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-sm font-bold hover:brightness-95 transition shadow-xs"
+                      >
+                        <Headphones className="w-4 h-4" />
+                        Dengar Audiobook
+                      </Link>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => returnBook(userStatus.activeLoan!.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-[#694A47] text-[#FFF0DE] text-xs font-bold hover:bg-[#4A3230] transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-white border border-[#D7E6DC] text-[#6B5850] text-xs font-bold hover:bg-[#F7FBF8] transition cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Kembalikan Lebih Awal
+                      Kembalikan
                     </button>
                     <button
                       type="button"
                       onClick={() => simulateExpireLoan(userStatus.activeLoan!.id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl border border-[#B84A39]/40 bg-[#FCE8E4] text-[#B84A39] text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl border border-[#E5B5AE] bg-[#FBECE9] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
                     >
                       <Clock className="w-3.5 h-3.5" />
                       Simulasi 7 Hari Berlalu
@@ -445,27 +471,26 @@ function BookDetailContent() {
               ) : userStatus.kind === "queued" ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold">
                       <Clock className="w-3.5 h-3.5" />
                       Anda Dalam Antrean • Posisi #{userStatus.queuePosition}
                     </span>
                     {availability.soonestReturnAt && (
-                      <span className="text-xs text-[#8A6A66]">
+                      <span className="text-xs text-[#88766E]">
                         Estimasi copy kembali:{" "}
                         {formatRemainingTime(availability.soonestReturnAt, now)}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#694A47] leading-relaxed">
-                    Sistem akan langsung meng-ACC dan membuka akses PDF Reader
-                    Anda begitu salah satu peminjam selesai atau masa pinjam 7
-                    harinya berakhir.
+                  <p className="text-xs text-[#6B5850] leading-relaxed">
+                    Akses PDF{book.hasAudiobook ? " & Audiobook" : ""} otomatis
+                    terbuka begitu Anda di-ACC.
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => simulateFreeCopyForQueue(book.id)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4" />
                       Simulasi Copy Tersedia (ACC Sekarang)
@@ -473,7 +498,7 @@ function BookDetailContent() {
                     <button
                       type="button"
                       onClick={() => cancelQueue(book.id)}
-                      className="px-4 py-2.5 rounded-xl border border-[#E3CBB1] bg-[#FFF8EF] text-[#694A47] text-xs font-bold hover:bg-[#FCE8E4] hover:text-[#B84A39] transition cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] text-xs font-bold hover:bg-[#FBECE9] hover:text-[#A64438] transition cursor-pointer"
                     >
                       Batalkan Antrean
                     </button>
@@ -482,29 +507,29 @@ function BookDetailContent() {
               ) : availability.availableCopies > 0 ? (
                 <div className="space-y-3">
                   {userStatus.kind === "expired_loan" && (
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FCE8E4] text-[#B84A39] text-xs font-semibold">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FBECE9] text-[#A64438] text-xs font-semibold">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
-                      Masa pinjam 7 hari Anda sebelumnya telah berakhir. Pinjam
-                      kembali untuk membuka PDF Reader.
+                      Masa pinjam 7 hari sebelumnya telah berakhir. Pinjam
+                      kembali untuk membuka akses.
                     </div>
                   )}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <p className="font-bold text-[#4A3230]">
+                      <p className="font-bold text-[#4A3C36]">
                         {availability.availableCopies} dari{" "}
                         {availability.totalCopies} Eksemplar Tersedia
                       </p>
-                      <p className="text-xs text-[#694A47] mt-0.5">
-                        Pinjam langsung tanpa antre. Akses PDF aktif 7 hari
-                        otomatis.
+                      <p className="text-xs text-[#6B5850] mt-0.5">
+                        Pinjam untuk membuka PDF Reader
+                        {book.hasAudiobook ? " & Audiobook" : ""} selama 7 hari.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => borrowBook(book.id)}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#694A47] text-[#FFF0DE] text-sm font-bold hover:bg-[#4A3230] transition cursor-pointer shrink-0"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition cursor-pointer shrink-0"
                     >
-                      <Sparkles className="w-4 h-4 text-[#D0F8FF]" />
+                      <Sparkles className="w-4 h-4 text-[#AEDDBB]" />
                       Pinjam Buku (7 Hari)
                     </button>
                   </div>
@@ -512,18 +537,18 @@ function BookDetailContent() {
               ) : (
                 <div className="space-y-3">
                   {userStatus.kind === "expired_loan" && (
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FCE8E4] text-[#B84A39] text-xs font-semibold">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FBECE9] text-[#A64438] text-xs font-semibold">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
-                      Masa pinjam 7 hari Anda sebelumnya telah berakhir dan copy
+                      Masa pinjam 7 hari sebelumnya telah berakhir dan copy
                       sudah diambil pembaca lain.
                     </div>
                   )}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <p className="font-bold text-[#B84A39]">
+                      <p className="font-bold text-[#A64438]">
                         Semua Eksemplar Sedang Dibaca (0/{availability.totalCopies})
                       </p>
-                      <p className="text-xs text-[#694A47] mt-0.5">
+                      <p className="text-xs text-[#6B5850] mt-0.5">
                         Saat ini ada <strong>{availability.queueCount} orang</strong>{" "}
                         dalam antrean.{" "}
                         {availability.soonestReturnAt &&
@@ -536,7 +561,7 @@ function BookDetailContent() {
                     <button
                       type="button"
                       onClick={() => joinQueue(book.id)}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-sm font-bold hover:brightness-95 transition cursor-pointer shrink-0"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-sm font-bold hover:brightness-95 transition cursor-pointer shrink-0"
                     >
                       <Clock className="w-4 h-4" />
                       Masuk Antrean (#{availability.queueCount + 1})
@@ -546,29 +571,29 @@ function BookDetailContent() {
               )}
             </div>
 
-            {/* Sinopsis + Daftar Isi + Queue List */}
+            {/* Sinopsis & Chapters */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
               <div className="space-y-2.5">
-                <h2 className="font-display text-xl font-bold text-[#4A3230]">
-                  Sinopsis Koleksi
+                <h2 className="font-display text-xl font-bold text-[#4A3C36]">
+                  Sinopsis
                 </h2>
-                <p className="text-sm text-[#4A3230] leading-relaxed">
+                <p className="text-sm text-[#4A3C36] leading-relaxed">
                   {book.synopsis}
                 </p>
               </div>
 
               <div className="space-y-3">
-                <h2 className="font-display text-xl font-bold text-[#4A3230]">
-                  Daftar Bab PDF
+                <h2 className="font-display text-xl font-bold text-[#4A3C36]">
+                  Daftar Bab
                 </h2>
                 <ul className="space-y-2">
                   {book.chapters.map((ch, idx) => (
                     <li
                       key={ch.title}
-                      className="flex items-center gap-2.5 text-xs sm:text-sm text-[#694A47] bg-[#FFF0DE]/60 border border-[#E3CBB1] px-3.5 py-2 rounded-xl"
+                      className="flex items-center gap-2.5 text-xs sm:text-sm text-[#6B5850] bg-[#F7FBF8] border border-[#D7E6DC] px-3.5 py-2 rounded-xl"
                     >
-                      <span className="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#D0F8FF] text-[#1E5B63]">
-                        Hal. {4 + idx}
+                      <span className="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#AEDDBB] text-[#234730]">
+                        Bab {idx + 1}
                       </span>
                       <span className="font-medium truncate">{ch.title}</span>
                     </li>
@@ -577,9 +602,9 @@ function BookDetailContent() {
 
                 {availability.queueEntries.length > 0 && (
                   <div className="pt-2">
-                    <p className="text-xs font-bold text-[#4A3230] flex items-center gap-1.5 mb-2">
+                    <p className="text-xs font-bold text-[#4A3C36] flex items-center gap-1.5 mb-2">
                       <Users className="w-3.5 h-3.5" />
-                      Daftar Antrean Saat Ini ({availability.queueEntries.length})
+                      Antrean ({availability.queueEntries.length})
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {availability.queueEntries.map((q, idx) => (
@@ -587,8 +612,8 @@ function BookDetailContent() {
                           key={q.id}
                           className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
                             currentUser?.id === q.userId
-                              ? "bg-[#D0F8FF] border-[#96C1C5] text-[#1E5B63]"
-                              : "bg-[#FFF0DE] border-[#E3CBB1] text-[#694A47]"
+                              ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730]"
+                              : "bg-[#F7FBF8] border-[#D7E6DC] text-[#6B5850]"
                           }`}
                         >
                           #{idx + 1} {getUserName(q.userId)}
@@ -603,23 +628,22 @@ function BookDetailContent() {
         </div>
       </section>
 
-      {/* RATING & ULASAN SECTION */}
+      {/* RATING & ULASAN */}
       <section id="ulasan" className="scroll-mt-24 space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Rating Summary & Distribution Filter */}
-          <div className="lg:col-span-4 rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-6 space-y-5">
+          <div className="lg:col-span-4 rounded-3xl bg-white border border-[#D7E6DC] p-6 space-y-5">
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-[#D0F8FF] border border-[#96C1C5] text-[#1E5B63] text-xs font-bold mb-2">
-                Rating & Ulasan Pembaca
+              <span className="inline-block px-3 py-1 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold mb-2">
+                Rating & Ulasan
               </span>
               <div className="flex items-end gap-3">
-                <span className="font-display text-5xl font-bold text-[#4A3230]">
+                <span className="font-display text-5xl font-bold text-[#4A3C36]">
                   {ratingStats.count > 0 ? ratingStats.average.toFixed(1) : "0.0"}
                 </span>
                 <div className="pb-1 space-y-1">
                   <StarDisplay rating={ratingStats.average} size="md" />
-                  <p className="text-xs text-[#8A6A66]">
-                    Berdasarkan {ratingStats.count} ulasan
+                  <p className="text-xs text-[#88766E]">
+                    {ratingStats.count} ulasan
                   </p>
                 </div>
               </div>
@@ -643,14 +667,14 @@ function BookDetailContent() {
                     }
                     className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer ${
                       active
-                        ? "bg-[#D0F8FF] text-[#1E5B63] font-bold"
-                        : "hover:bg-[#FFF0DE] text-[#694A47]"
+                        ? "bg-[#AEDDBB] text-[#234730] font-bold"
+                        : "hover:bg-[#EDF6EF] text-[#6B5850]"
                     }`}
                   >
                     <span className="w-8 text-left font-bold">{star}★</span>
-                    <div className="flex-1 h-2.5 rounded-full bg-[#F2DEC6] overflow-hidden">
+                    <div className="flex-1 h-2.5 rounded-full bg-[#EDF6EF] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#D98A2B]"
+                        className="h-full rounded-full bg-[#C98A2E]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -662,7 +686,7 @@ function BookDetailContent() {
                 <button
                   type="button"
                   onClick={() => setRatingFilter(0)}
-                  className="w-full py-1.5 text-xs font-bold text-[#694A47] hover:underline cursor-pointer"
+                  className="w-full py-1.5 text-xs font-bold text-[#6B5850] hover:underline cursor-pointer"
                 >
                   Tampilkan semua bintang
                 </button>
@@ -670,30 +694,27 @@ function BookDetailContent() {
             </div>
           </div>
 
-          {/* Review Form + Clickable Reviews List */}
           <div className="lg:col-span-8 space-y-6">
-            {/* Write / Edit Review Form */}
-            <div className="rounded-3xl bg-[#FFF8EF] border border-[#E3CBB1] p-6 space-y-4">
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold text-[#4A3230]">
+                <h2 className="font-display text-xl font-bold text-[#4A3C36]">
                   {existingUserReview
                     ? "Perbarui Rating & Ulasan Anda"
-                    : "Beri Rating & Komentar Anda"}
+                    : "Beri Rating & Komentar"}
                 </h2>
-                <span className="text-xs text-[#8A6A66]">
-                  Semua anggota dapat memberi ulasan
+                <span className="text-xs text-[#88766E]">
+                  Terbuka untuk semua anggota
                 </span>
               </div>
 
               {!currentUser ? (
-                <div className="rounded-2xl bg-[#FFF0DE] border border-[#E3CBB1] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-xs sm:text-sm text-[#694A47]">
-                    Masuk ke akun Anda untuk memberi bintang dan menuliskan
-                    komentar pada buku ini.
+                <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs sm:text-sm text-[#6B5850]">
+                    Masuk ke akun Anda untuk memberi bintang dan komentar.
                   </p>
                   <Link
                     href={`/masuk?next=/buku/${book.id}#ulasan`}
-                    className="shrink-0 px-4 py-2 rounded-xl bg-[#694A47] text-[#FFF0DE] text-xs font-bold text-center"
+                    className="shrink-0 px-4 py-2 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs font-bold text-center"
                   >
                     Masuk untuk Mengulas
                   </Link>
@@ -709,19 +730,18 @@ function BookDetailContent() {
               )}
             </div>
 
-            {/* Clickable Reviews List */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-bold text-[#4A3230]">
+                <h3 className="font-display text-lg font-bold text-[#4A3C36]">
                   Ulasan Pembaca ({filteredReviews.length})
                 </h3>
-                <span className="text-xs font-semibold text-[#1E5B63] bg-[#D0F8FF] px-3 py-1 rounded-full border border-[#96C1C5]">
-                  Pencet ulasan untuk membuka detail lengkap
+                <span className="text-xs font-semibold text-[#234730] bg-[#AEDDBB] px-3 py-1 rounded-full border border-[#84BE96]">
+                  Pencet ulasan untuk detail
                 </span>
               </div>
 
               {filteredReviews.length === 0 ? (
-                <div className="rounded-2xl bg-[#FFF8EF] border border-[#E3CBB1] p-8 text-center text-sm text-[#8A6A66]">
+                <div className="rounded-2xl bg-white border border-[#D7E6DC] p-8 text-center text-sm text-[#88766E]">
                   Belum ada ulasan untuk filter ini.
                 </div>
               ) : (
@@ -731,53 +751,53 @@ function BookDetailContent() {
                       key={review.id}
                       type="button"
                       onClick={() => setSelectedReview(review)}
-                      className="w-full text-left rounded-2xl bg-[#FFF8EF] border border-[#E3CBB1] p-5 hover:border-[#694A47] hover:shadow-md transition cursor-pointer group"
+                      className="w-full text-left rounded-2xl bg-white border border-[#D7E6DC] p-5 hover:border-[#6B5850] hover:shadow-md transition cursor-pointer group"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-[#694A47] text-[#D0F8FF] text-xs font-bold flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-[#6B5850] text-[#AEDDBB] text-xs font-bold flex items-center justify-center shrink-0">
                             {getInitials(review.userName)}
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-sm text-[#4A3230]">
+                              <span className="font-bold text-sm text-[#4A3C36]">
                                 {review.userName}
                               </span>
                               {review.verifiedBorrower && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D0F8FF] text-[#1E5B63] text-[10px] font-bold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#AEDDBB] text-[#234730] text-[10px] font-bold">
                                   <CheckCircle2 className="w-3 h-3" />
                                   Pernah Meminjam
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-[#8A6A66]">
+                            <p className="text-[11px] text-[#88766E]">
                               {formatShortDate(review.createdAt)}
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#F2DEC6] text-[#694A47] text-[11px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#EDF6EF] text-[#6B5850] text-[11px] font-bold border border-[#D7E6DC]">
                             {review.ratingLabel}
                           </span>
                           <StarDisplay rating={review.rating} size="xs" showValue />
                         </div>
                       </div>
 
-                      <h4 className="font-display font-bold text-base text-[#4A3230] mt-3 group-hover:text-[#694A47]">
+                      <h4 className="font-display font-bold text-base text-[#4A3C36] mt-3 group-hover:text-[#6B5850]">
                         “{review.title}”
                       </h4>
-                      <p className="text-sm text-[#694A47] mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-[#6B5850] mt-1 line-clamp-2 leading-relaxed">
                         {review.comment}
                       </p>
 
-                      <div className="mt-3 pt-2.5 border-t border-[#E3CBB1]/70 flex items-center justify-between text-xs text-[#8A6A66]">
+                      <div className="mt-3 pt-2.5 border-t border-[#D7E6DC]/80 flex items-center justify-between text-xs text-[#88766E]">
                         <span className="inline-flex items-center gap-1">
                           <ThumbsUp className="w-3.5 h-3.5" />
-                          {review.helpfulUserIds.length} merasa terbantu
+                          {review.helpfulUserIds.length} terbantu
                         </span>
-                        <span className="font-bold text-[#1E5B63] group-hover:underline">
-                          Lihat detail ulasan →
+                        <span className="font-bold text-[#234730] group-hover:underline">
+                          Lihat detail →
                         </span>
                       </div>
                     </button>
@@ -801,7 +821,7 @@ export default function BookDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-[#8A6A66]">
+        <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-[#88766E]">
           Memuat detail buku...
         </div>
       }
