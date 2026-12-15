@@ -104,6 +104,7 @@ function AdminInner({
     addBook,
     updateBook,
     deleteBook,
+    adminReleaseLoan,
     getBookAvailability,
     getBookRatingStats,
     getBookById,
@@ -596,7 +597,8 @@ function AdminInner({
                   <th className="py-2.5 pr-4">Judul Buku</th>
                   <th className="py-2.5 pr-4">Copy</th>
                   <th className="py-2.5 pr-4">Pinjam</th>
-                  <th className="py-2.5">Batas 7 Hari</th>
+                  <th className="py-2.5 pr-4">Batas 7 Hari</th>
+                  <th className="py-2.5">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D7E6DC]/60">
@@ -616,8 +618,17 @@ function AdminInner({
                       <td className="py-2.5 pr-4 text-[#88766E]">
                         {formatShortDate(loan.borrowedAt)}
                       </td>
-                      <td className="py-2.5 font-mono-code text-[#234730]">
+                      <td className="py-2.5 pr-4 font-mono-code text-[#234730]">
                         {formatShortDate(loan.expiresAt)}
+                      </td>
+                      <td className="py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => adminReleaseLoan(loan.id)}
+                          className="px-2.5 py-1 rounded-lg bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] font-bold hover:bg-[#AEDDBB] transition cursor-pointer"
+                        >
+                          Selesaikan
+                        </button>
                       </td>
                     </tr>
                   );
@@ -638,7 +649,7 @@ function AdminInner({
                   <h2 className="font-display text-2xl font-bold text-[#4A3C36]">
                     {editBook ? `Edit Buku: ${editBook.title}` : "Tambah Koleksi Buku Baru"}
                   </h2>
-                  {editBook ? (
+                  {editBook && (
                     <button
                       type="button"
                       onClick={handleCancelEdit}
@@ -647,10 +658,6 @@ function AdminInner({
                       <X className="w-3.5 h-3.5" />
                       Batal Edit
                     </button>
-                  ) : (
-                    <span className="text-xs font-semibold text-[#234730] bg-[#AEDDBB] px-3 py-1 rounded-full">
-                      Otomatis PDF Siap Baca
-                    </span>
                   )}
                 </div>
 

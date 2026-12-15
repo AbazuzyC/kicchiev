@@ -15,11 +15,10 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
-  UserCheck,
 } from "lucide-react";
 import { BookCover } from "@/components/BookCover";
 import { useLibrary } from "@/context/LibraryContext";
-import { DEMO_USERS, SEED_BASE_TIME } from "@/data/seed";
+import { SEED_BASE_TIME } from "@/data/seed";
 import {
   LOAN_DURATION_MS,
   formatDateTime,
@@ -40,9 +39,6 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
     markAllNotificationsRead,
     returnBook,
     cancelQueue,
-    simulateExpireLoan,
-    simulateFreeCopyForQueue,
-    switchDemoAccount,
     getBookById,
     getBookAvailability,
     runReconcileNow,
@@ -118,25 +114,6 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
             >
               Daftar Akun
             </Link>
-          </div>
-
-          <div className="pt-4 border-t border-[#D7E6DC] space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#88766E]">
-              Masuk Cepat Akun Demo
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {DEMO_USERS.slice(0, 3).map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  onClick={() => switchDemoAccount(u.id)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] hover:bg-[#AEDDBB] hover:border-[#84BE96] text-xs font-bold text-[#4A3C36] transition cursor-pointer"
-                >
-                  <UserCheck className="w-3.5 h-3.5 text-[#234730]" />
-                  {u.name}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>
@@ -328,13 +305,6 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                           <RotateCcw className="w-3.5 h-3.5" />
                           Kembalikan
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => simulateExpireLoan(loan.id)}
-                          className="px-3 py-2 rounded-xl bg-[#FBECE9] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
-                        >
-                          Simulasi 7 Hari Berlalu
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -406,14 +376,12 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => simulateFreeCopyForQueue(book.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                        <Link
+                          href={`/buku/${book.id}`}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition"
                         >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          Simulasi Copy Tersedia (ACC)
-                        </button>
+                          Detail Buku
+                        </Link>
                         <button
                           type="button"
                           onClick={() => cancelQueue(book.id)}

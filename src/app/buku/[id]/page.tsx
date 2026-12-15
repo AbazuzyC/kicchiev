@@ -125,14 +125,11 @@ function BookDetailContent() {
     getBookRatingStats,
     getUserBookStatus,
     getBookReviews,
-    getUserName,
     borrowBook,
     joinQueue,
     cancelQueue,
     returnBook,
     submitReview,
-    simulateExpireLoan,
-    simulateFreeCopyForQueue,
     runReconcileNow,
   } = useLibrary();
 
@@ -259,8 +256,10 @@ function BookDetailContent() {
                       </span>
                       {holder ? (
                         <span className="truncate ml-2">
-                          Dipinjam ({getUserName(holder.userId).split(" ")[0]}) •{" "}
-                          {formatRemainingTime(holder.expiresAt, now)}
+                          {currentUser?.id === holder.userId
+                            ? "Dipinjam Anda"
+                            : "Sedang dipinjam"}{" "}
+                          • {formatRemainingTime(holder.expiresAt, now)}
                         </span>
                       ) : (
                         <span>Siap Dipinjam</span>
@@ -492,14 +491,6 @@ function BookDetailContent() {
                       <RotateCcw className="w-3.5 h-3.5" />
                       Kembalikan
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => simulateExpireLoan(userStatus.activeLoan!.id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl border border-[#E5B5AE] bg-[#FBECE9] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      Simulasi 7 Hari Berlalu
-                    </button>
                   </div>
                 </div>
               ) : userStatus.kind === "queued" ? (
@@ -521,14 +512,6 @@ function BookDetailContent() {
                     terbuka begitu Anda di-ACC.
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => simulateFreeCopyForQueue(book.id)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      Simulasi Copy Tersedia (ACC Sekarang)
-                    </button>
                     <button
                       type="button"
                       onClick={() => cancelQueue(book.id)}
@@ -650,7 +633,8 @@ function BookDetailContent() {
                               : "bg-[#F7FBF8] border-[#D7E6DC] text-[#6B5850]"
                           }`}
                         >
-                          #{idx + 1} {getUserName(q.userId)}
+                          #{idx + 1}{" "}
+                          {currentUser?.id === q.userId ? "Anda" : "Pembaca"}
                         </span>
                       ))}
                     </div>

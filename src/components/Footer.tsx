@@ -2,11 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen, RotateCcw } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { useLibrary } from "@/context/LibraryContext";
 
 export function Footer() {
-  const { resetDemoData, isAdmin } = useLibrary();
+  const { isAdmin } = useLibrary();
 
   return (
     <footer className="mt-16 bg-[#6B5850] text-[#F7FBF8] border-t border-[#4A3C36]">
@@ -42,14 +42,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <button
-          type="button"
-          onClick={resetDemoData}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#AEDDBB] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Reset Data Demo
-        </button>
+        <p className="text-xs text-[#F7FBF8]/75">© 2026 Kicchiev</p>
       </div>
     </footer>
   );

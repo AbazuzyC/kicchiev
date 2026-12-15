@@ -31,7 +31,6 @@ function ReadPdfContent() {
     getUserBookStatus,
     getBookAvailability,
     returnBook,
-    simulateExpireLoan,
     runReconcileNow,
   } = useLibrary();
 
@@ -251,14 +250,6 @@ function ReadPdfContent() {
             <Clock className="w-3.5 h-3.5" />
             {formatRemainingTime(activeLoan.expiresAt, now)}
           </span>
-
-          <button
-            type="button"
-            onClick={() => simulateExpireLoan(activeLoan.id)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBECE9] border border-[#E5B5AE] text-[#A64438] text-xs font-bold hover:opacity-90 transition cursor-pointer"
-          >
-            Uji Masa Pinjam 7 Hari Habis
-          </button>
 
           <button
             type="button"
