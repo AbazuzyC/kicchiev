@@ -28,12 +28,13 @@ export function Footer() {
           <Link href="/katalog" className="hover:text-[#AEDDBB] transition">
             Katalog
           </Link>
-          <Link href="/rak-saya" className="hover:text-[#AEDDBB] transition">
-            Rak Saya
-          </Link>
-          {isAdmin && (
+          {isAdmin ? (
             <Link href="/admin" className="hover:text-[#AEDDBB] transition">
               Admin
+            </Link>
+          ) : (
+            <Link href="/rak-saya" className="hover:text-[#AEDDBB] transition">
+              Rak Saya
             </Link>
           )}
           <Link href="/masuk" className="hover:text-[#AEDDBB] transition">

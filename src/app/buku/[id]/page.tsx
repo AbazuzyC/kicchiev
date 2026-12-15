@@ -15,7 +15,9 @@ import {
   Hash,
   Headphones,
   MessageSquare,
+  Pencil,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Tag,
   ThumbsUp,
@@ -117,6 +119,7 @@ function BookDetailContent() {
 
   const {
     currentUser,
+    isAdmin,
     getBookById,
     getBookAvailability,
     getBookRatingStats,
@@ -377,7 +380,38 @@ function BookDetailContent() {
 
             {/* SMART BORROW / QUEUE / READ & AUDIOBOOK PANEL */}
             <div className="rounded-2xl border-2 border-[#D7E6DC] bg-[#EDF6EF]/60 p-5 space-y-4">
-              {!currentUser ? (
+              {isAdmin ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6B5850] text-[#AEDDBB] text-[11px] font-bold">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Mode Admin
+                    </span>
+                    <p className="font-bold text-[#4A3C36]">
+                      Akun Admin tidak dapat meminjam atau mengantre buku
+                    </p>
+                    <p className="text-xs text-[#6B5850]">
+                      Anda dapat memperbarui detail, foto sampul, jumlah copy,
+                      atau file Audiobook buku ini.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                      href={`/admin?tab=buku&edit=${book.id}`}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
+                    >
+                      <Pencil className="w-4 h-4 text-[#AEDDBB]" />
+                      Edit Buku Ini
+                    </Link>
+                    <Link
+                      href="/admin"
+                      className="px-4 py-2.5 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] text-sm font-bold hover:bg-[#EDF6EF] transition"
+                    >
+                      Dashboard
+                    </Link>
+                  </div>
+                </div>
+              ) : !currentUser ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <p className="font-bold text-[#4A3C36]">
@@ -707,7 +741,38 @@ function BookDetailContent() {
                 </span>
               </div>
 
-              {!currentUser ? (
+              {isAdmin ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6B5850] text-[#AEDDBB] text-[11px] font-bold">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Mode Admin
+                    </span>
+                    <p className="font-bold text-[#4A3C36]">
+                      Akun Admin tidak dapat meminjam atau mengantre buku
+                    </p>
+                    <p className="text-xs text-[#6B5850]">
+                      Anda dapat memperbarui detail, foto sampul, jumlah copy,
+                      atau file Audiobook buku ini.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                      href={`/admin?tab=buku&edit=${book.id}`}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
+                    >
+                      <Pencil className="w-4 h-4 text-[#AEDDBB]" />
+                      Edit Buku Ini
+                    </Link>
+                    <Link
+                      href="/admin"
+                      className="px-4 py-2.5 rounded-xl border border-[#D7E6DC] bg-white text-[#6B5850] text-sm font-bold hover:bg-[#EDF6EF] transition"
+                    >
+                      Dashboard
+                    </Link>
+                  </div>
+                </div>
+              ) : !currentUser ? (
                 <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs sm:text-sm text-[#6B5850]">
                     Masuk ke akun Anda untuk memberi bintang dan komentar.

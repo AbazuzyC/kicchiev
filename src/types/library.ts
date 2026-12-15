@@ -20,6 +20,9 @@ export interface AudiobookTrack {
 export interface AudiobookInfo {
   narrator: string;
   durationLabel: string;
+  audioSrc?: string;
+  audioFileName?: string;
+  audioDurationSec?: number;
   tracks: AudiobookTrack[];
 }
 
@@ -47,6 +50,7 @@ export interface Book {
   featured: boolean;
   hasAudiobook: boolean;
   audiobook?: AudiobookInfo;
+  coverImage?: string;
   coverTheme: BookCoverTheme;
   chapters: BookChapter[];
 }
@@ -67,6 +71,10 @@ export interface NewBookInput {
   narrator?: string;
   durationLabel?: string;
   audioScript?: string;
+  audioSrc?: string;
+  audioFileName?: string;
+  audioDurationSec?: number;
+  coverImage?: string;
   coverBg?: string;
   coverPattern?: CoverPattern;
 }

@@ -1,23 +1,30 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
   BookPlus,
   Clock,
   Headphones,
+  ImagePlus,
   Layers,
   Lock,
   MessageSquare,
+  Music2,
+  Pencil,
   ShieldCheck,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { BookCover } from "@/components/BookCover";
 import { useLibrary } from "@/context/LibraryContext";
 import { formatShortDate } from "@/lib/format";
+import { saveMediaBlob } from "@/lib/media-store";
+import { useMediaUrl } from "@/lib/use-media-url";
 import type { Book, CoverPattern } from "@/types/library";
 
 type AdminTab = "ringkasan" | "buku" | "pengguna";
@@ -49,42 +56,114 @@ const CATEGORY_OPTIONS = [
   "Desain & Seni",
 ];
 
-export default function AdminPage() {
+function formatDurationHuman(seconds: number): string {
+  const s = Math.max(1, Math.round(seconds));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return `${hrs} j ${mins} m`;
+  if (mins > 0) return `${mins} m ${secs} d`;
+  return `${secs} detik`;
+}
+
+function readAudioDuration(file: File): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") {
+      resolve(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const probe = document.createElement("audio");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => {
+      const dur = Number.isFinite(probe.duration) ? probe.duration : undefined;
+      URL.revokeObjectURL(url);
+      resolve(dur);
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(undefined);
+    };
+    probe.src = url;
+  });
+}
+
+function AdminInner({
+  initialTab,
+  editBook,
+}: {
+  initialTab: AdminTab;
+  editBook?: Book;
+}) {
+  const router = useRouter();
   const {
     hydrated,
     isAdmin,
     state,
     books,
     addBook,
+    updateBook,
     deleteBook,
     getBookAvailability,
     getBookRatingStats,
     getBookById,
     getUserName,
+    pushToast,
   } = useLibrary();
 
-  const [tab, setTab] = useState<AdminTab>("ringkasan");
+  const [tab, setTab] = useState<AdminTab>(initialTab);
 
-  // Add Book Form State
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [author, setAuthor] = useState("");
-  const [publisher, setPublisher] = useState("");
-  const [year, setYear] = useState(2026);
-  const [eisbn, setEisbn] = useState("");
-  const [category, setCategory] = useState(CATEGORY_OPTIONS[0]);
-  const [pages, setPages] = useState(220);
-  const [language, setLanguage] = useState("Indonesia");
-  const [totalCopies, setTotalCopies] = useState(3);
-  const [synopsis, setSynopsis] = useState("");
-  const [hasAudiobook, setHasAudiobook] = useState(true);
-  const [narrator, setNarrator] = useState("");
-  const [durationLabel, setDurationLabel] = useState("3 j 30 m");
-  const [audioScript, setAudioScript] = useState("");
-  const [coverBg, setCoverBg] = useState("#6B5850");
-  const [coverPattern, setCoverPattern] = useState<CoverPattern>("arch");
+  // Add / Edit Book Form State
+  const [title, setTitle] = useState(editBook?.title ?? "");
+  const [subtitle, setSubtitle] = useState(editBook?.subtitle ?? "");
+  const [author, setAuthor] = useState(editBook?.author ?? "");
+  const [publisher, setPublisher] = useState(editBook?.publisher ?? "");
+  const [year, setYear] = useState(editBook?.year ?? 2026);
+  const [eisbn, setEisbn] = useState(editBook?.eisbn ?? "");
+  const [category, setCategory] = useState(
+    editBook?.category ?? CATEGORY_OPTIONS[0]
+  );
+  const [pages, setPages] = useState(editBook?.pages ?? 220);
+  const [language, setLanguage] = useState(editBook?.language ?? "Indonesia");
+  const [totalCopies, setTotalCopies] = useState(editBook?.totalCopies ?? 3);
+  const [synopsis, setSynopsis] = useState(editBook?.synopsis ?? "");
+
+  // Cover Photo State
+  const [coverImage, setCoverImage] = useState(editBook?.coverImage ?? "");
+  const [coverBg, setCoverBg] = useState(editBook?.coverTheme.bg ?? "#6B5850");
+  const [coverPattern, setCoverPattern] = useState<CoverPattern>(
+    editBook?.coverTheme.pattern ?? "arch"
+  );
+
+  // Audiobook State
+  const [hasAudiobook, setHasAudiobook] = useState(
+    editBook ? editBook.hasAudiobook : true
+  );
+  const [narrator, setNarrator] = useState(
+    editBook?.audiobook?.narrator ?? ""
+  );
+  const [durationLabel, setDurationLabel] = useState(
+    editBook?.audiobook?.durationLabel ?? "3 j 30 m"
+  );
+  const [audioScript, setAudioScript] = useState(
+    editBook?.audiobook?.tracks?.[0]?.transcript ?? ""
+  );
+  const [audioSrc, setAudioSrc] = useState(
+    editBook?.audiobook?.audioSrc ?? ""
+  );
+  const [audioFileName, setAudioFileName] = useState(
+    editBook?.audiobook?.audioFileName ?? ""
+  );
+  const [audioDurationSec, setAudioDurationSec] = useState<number | undefined>(
+    editBook?.audiobook?.audioDurationSec
+  );
+
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [createdBookId, setCreatedBookId] = useState<string | null>(null);
+  const [savedBookId, setSavedBookId] = useState<string | null>(null);
+
+  const resolvedAudioPreview = useMediaUrl(audioSrc || undefined);
 
   const stats = useMemo(() => {
     const totalUsers = state.users.length;
@@ -148,7 +227,7 @@ export default function AdminPage() {
   }, [state.users, state.loans, state.queues, state.reviews, books, getBookAvailability]);
 
   const previewBook: Book = {
-    id: "preview-book",
+    id: editBook?.id || "preview-book",
     title: title.trim() || "Judul Buku Baru",
     subtitle: subtitle.trim() || "Subjudul buku digital",
     author: author.trim() || "Nama Pengarang",
@@ -160,9 +239,10 @@ export default function AdminPage() {
     language: language || "Indonesia",
     totalCopies: totalCopies || 1,
     synopsis: synopsis.trim() || "Sinopsis singkat koleksi buku.",
-    pdfUrl: "generated",
+    pdfUrl: editBook?.pdfUrl || "generated",
     featured: true,
     hasAudiobook,
+    coverImage: coverImage.trim() || undefined,
     coverTheme: {
       bg: coverBg,
       accent: "#AEDDBB",
@@ -192,8 +272,8 @@ export default function AdminPage() {
               Akses Khusus Admin Kicchiev
             </h1>
             <p className="text-sm text-[#6B5850]">
-              Masuk dengan akun Admin untuk menambah koleksi buku, mengatur
-              versi Audiobook, dan melihat statistik peminjaman serta pengguna.
+              Masuk dengan akun Admin untuk menambah/mengedit koleksi buku,
+              mengunggah sampul & audio, dan melihat statistik perpustakaan.
             </p>
           </div>
           <Link
@@ -215,12 +295,66 @@ export default function AdminPage() {
     setEisbn(`978-623-${partA}-${partB}-${check}`);
   };
 
-  const handleAddBook = (e: React.FormEvent) => {
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const ref = await saveMediaBlob(
+        `cover-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        file
+      );
+      setCoverImage(ref);
+      pushToast({
+        title: "Foto sampul diunggah",
+        description: file.name,
+        tone: "mint",
+      });
+    } catch {
+      setFormError("Gagal menyimpan file sampul gambar.");
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAudio(true);
+    try {
+      const detectedDuration = await readAudioDuration(file);
+      const ref = await saveMediaBlob(
+        `audio-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        file
+      );
+      setAudioSrc(ref);
+      setAudioFileName(file.name);
+      if (detectedDuration) {
+        setAudioDurationSec(Math.round(detectedDuration));
+        setDurationLabel(formatDurationHuman(detectedDuration));
+      }
+      pushToast({
+        title: "File audio diunggah",
+        description: `${file.name} siap diputar saat buku dipinjam.`,
+        tone: "mint",
+      });
+    } catch {
+      setFormError("Gagal menyimpan file audio.");
+    } finally {
+      setUploadingAudio(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    router.push("/admin?tab=buku");
+  };
+
+  const handleSubmitBook = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setCreatedBookId(null);
+    setSavedBookId(null);
 
-    const res = addBook({
+    const payload = {
       title,
       subtitle,
       author,
@@ -236,24 +370,41 @@ export default function AdminPage() {
       narrator,
       durationLabel,
       audioScript,
+      audioSrc: audioSrc || undefined,
+      audioFileName: audioFileName || undefined,
+      audioDurationSec,
+      coverImage: coverImage || undefined,
       coverBg,
       coverPattern,
-    });
+    };
+
+    const res = editBook
+      ? updateBook(editBook.id, payload)
+      : addBook(payload);
 
     if (!res.ok) {
       setFormError(res.message);
       return;
     }
 
-    setCreatedBookId(res.book?.id || null);
-    setTitle("");
-    setSubtitle("");
-    setAuthor("");
-    setPublisher("");
-    setEisbn("");
-    setSynopsis("");
-    setNarrator("");
-    setAudioScript("");
+    setSavedBookId(res.book?.id || null);
+
+    if (editBook) {
+      router.push("/admin?tab=buku");
+    } else {
+      setTitle("");
+      setSubtitle("");
+      setAuthor("");
+      setPublisher("");
+      setEisbn("");
+      setSynopsis("");
+      setCoverImage("");
+      setNarrator("");
+      setAudioScript("");
+      setAudioSrc("");
+      setAudioFileName("");
+      setAudioDurationSec(undefined);
+    }
   };
 
   const tabs: { id: AdminTab; label: string; icon: React.ElementType }[] = [
@@ -307,10 +458,9 @@ export default function AdminPage() {
         })}
       </div>
 
-      {/* TAB 1: ANALYTICS OVERVIEW */}
+      {/* TAB 1: ANALYTICS OVERVIEW (UNIFORM WHITE KPI CARDS) */}
       {tab === "ringkasan" && (
         <div className="space-y-6">
-          {/* KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="rounded-2xl bg-white border border-[#D7E6DC] p-5 space-y-1">
               <p className="text-xs font-bold text-[#88766E] flex items-center gap-1.5">
@@ -338,15 +488,15 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#EDF6EF] border border-[#84BE96] p-5 space-y-1">
-              <p className="text-xs font-bold text-[#234730] flex items-center gap-1.5">
-                <Headphones className="w-4 h-4" />
+            <div className="rounded-2xl bg-white border border-[#D7E6DC] p-5 space-y-1">
+              <p className="text-xs font-bold text-[#88766E] flex items-center gap-1.5">
+                <Headphones className="w-4 h-4 text-[#6B5850]" />
                 Versi Audiobook
               </p>
-              <p className="font-display text-3xl font-bold text-[#234730]">
+              <p className="font-display text-3xl font-bold text-[#4A3C36]">
                 {stats.audiobookCount}
               </p>
-              <p className="text-[11px] text-[#234730]/80">
+              <p className="text-[11px] text-[#6B5850]">
                 {stats.totalBooks - stats.audiobookCount} Buku PDF Saja
               </p>
             </div>
@@ -379,7 +529,6 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Demand & Category Breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 rounded-3xl bg-white border border-[#D7E6DC] p-6 space-y-4">
               <h2 className="font-display text-xl font-bold text-[#4A3C36]">
@@ -436,7 +585,6 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Active Borrowers Snapshot */}
           <div className="rounded-3xl bg-white border border-[#D7E6DC] p-6 space-y-4 overflow-x-auto">
             <h2 className="font-display text-xl font-bold text-[#4A3C36]">
               Peminjam Aktif Saat Ini ({stats.activeLoans.length})
@@ -480,19 +628,30 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 2: ADD & MANAGE BOOKS */}
+      {/* TAB 2: ADD / EDIT & MANAGE BOOKS */}
       {tab === "buku" && (
         <div className="space-y-8">
           <div className="rounded-3xl bg-white border border-[#D7E6DC] p-6 sm:p-8 shadow-xs">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <form onSubmit={handleAddBook} className="lg:col-span-8 space-y-5">
+              <form onSubmit={handleSubmitBook} className="lg:col-span-8 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-2xl font-bold text-[#4A3C36]">
-                    Tambah Koleksi Buku Baru
+                    {editBook ? `Edit Buku: ${editBook.title}` : "Tambah Koleksi Buku Baru"}
                   </h2>
-                  <span className="text-xs font-semibold text-[#234730] bg-[#AEDDBB] px-3 py-1 rounded-full">
-                    Otomatis PDF Siap Baca
-                  </span>
+                  {editBook ? (
+                    <button
+                      type="button"
+                      onClick={handleCancelEdit}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FBECE9] text-[#A64438] text-xs font-bold cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Batal Edit
+                    </button>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#234730] bg-[#AEDDBB] px-3 py-1 rounded-full">
+                      Otomatis PDF Siap Baca
+                    </span>
+                  )}
                 </div>
 
                 {formError && (
@@ -501,11 +660,11 @@ export default function AdminPage() {
                   </div>
                 )}
 
-                {createdBookId && (
+                {savedBookId && (
                   <div className="rounded-xl bg-[#AEDDBB]/50 border border-[#84BE96] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#234730]">
-                    <span>Buku baru berhasil ditambahkan ke Kicchiev!</span>
+                    <span>Koleksi buku berhasil disimpan!</span>
                     <Link
-                      href={`/buku/${createdBookId}`}
+                      href={`/buku/${savedBookId}`}
                       className="underline hover:opacity-80"
                     >
                       Buka Halaman Buku →
@@ -666,7 +825,52 @@ export default function AdminPage() {
                   />
                 </div>
 
-                {/* Audiobook Option */}
+                {/* Cover Photo Upload & Editorial Fallback */}
+                <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm font-bold text-[#4A3C36]">
+                      <ImagePlus className="w-4 h-4 text-[#6B5850]" />
+                      Foto Sampul Buku (Opsional)
+                    </span>
+                    {coverImage && (
+                      <button
+                        type="button"
+                        onClick={() => setCoverImage("")}
+                        className="text-xs font-bold text-[#A64438] hover:underline cursor-pointer"
+                      >
+                        Hapus Foto Sampul
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#D7E6DC] text-xs font-bold text-[#6B5850] hover:bg-[#EDF6EF] transition cursor-pointer">
+                      <ImagePlus className="w-4 h-4" />
+                      {uploadingCover ? "Mengunggah..." : "Upload Foto Sampul"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCoverUpload}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <input
+                      type="text"
+                      value={coverImage.startsWith("idb:") ? "" : coverImage}
+                      onChange={(e) => setCoverImage(e.target.value)}
+                      placeholder="Atau tempel URL gambar sampul..."
+                      className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#88766E]">
+                    {coverImage
+                      ? "Foto sampul kustom aktif. Hapus foto jika ingin kembali ke sampul editorial."
+                      : "Kosongkan jika ingin memakai sampul editorial warna & motif di samping."}
+                  </p>
+                </div>
+
+                {/* Audiobook Option + Audio File Upload */}
                 <div className="rounded-2xl bg-[#EDF6EF] border border-[#84BE96] p-4 space-y-3">
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
                     <span className="flex items-center gap-2 text-sm font-bold text-[#234730]">
@@ -682,27 +886,79 @@ export default function AdminPage() {
                   </label>
 
                   {hasAudiobook && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <input
-                        type="text"
-                        value={narrator}
-                        onChange={(e) => setNarrator(e.target.value)}
-                        placeholder="Nama Narator (default: pengarang)"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
-                      />
-                      <input
-                        type="text"
-                        value={durationLabel}
-                        onChange={(e) => setDurationLabel(e.target.value)}
-                        placeholder="Durasi (mis. 3 j 30 m)"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
-                      />
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={narrator}
+                          onChange={(e) => setNarrator(e.target.value)}
+                          placeholder="Nama Narator (default: pengarang)"
+                          className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                        />
+                        <input
+                          type="text"
+                          value={durationLabel}
+                          onChange={(e) => setDurationLabel(e.target.value)}
+                          placeholder="Durasi (mis. 3 j 30 m)"
+                          className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                        />
+                      </div>
+
+                      {/* Real Audio File Upload */}
+                      <div className="rounded-xl bg-white border border-[#D7E6DC] p-3 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition cursor-pointer">
+                            <Music2 className="w-4 h-4" />
+                            {uploadingAudio
+                              ? "Menyimpan Audio..."
+                              : audioSrc
+                              ? "Ganti File Audio"
+                              : "Upload File Audio (.mp3 / .wav / .ogg)"}
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              onChange={handleAudioUpload}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {audioSrc && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAudioSrc("");
+                                setAudioFileName("");
+                                setAudioDurationSec(undefined);
+                              }}
+                              className="text-xs font-bold text-[#A64438] hover:underline cursor-pointer"
+                            >
+                              Hapus File Audio
+                            </button>
+                          )}
+                        </div>
+
+                        {audioFileName && (
+                          <div className="space-y-1.5">
+                            <p className="text-[11px] font-semibold text-[#234730]">
+                              File terpilih: <strong>{audioFileName}</strong>
+                            </p>
+                            {resolvedAudioPreview && (
+                              <audio
+                                controls
+                                src={resolvedAudioPreview}
+                                className="w-full h-9"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       <textarea
                         rows={2}
                         value={audioScript}
                         onChange={(e) => setAudioScript(e.target.value)}
-                        placeholder="Naskah narasi Bab 1 opsional (otomatis memakai sinopsis jika kosong)"
-                        className="sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                        placeholder="Naskah narasi Bab 1 opsional (ditampilkan sebagai teks narasi di pemutar Audiobook)"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
                       />
                     </div>
                   )}
@@ -764,13 +1020,24 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition cursor-pointer"
-                >
-                  <BookPlus className="w-4 h-4 text-[#AEDDBB]" />
-                  Simpan & Terbitkan Buku
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition cursor-pointer"
+                  >
+                    <BookPlus className="w-4 h-4 text-[#AEDDBB]" />
+                    {editBook ? "Simpan Perubahan" : "Simpan & Terbitkan Buku"}
+                  </button>
+                  {editBook && (
+                    <button
+                      type="button"
+                      onClick={handleCancelEdit}
+                      className="px-5 py-3 rounded-xl border border-[#D7E6DC] text-sm font-bold text-[#6B5850] hover:bg-[#EDF6EF] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
               </form>
 
               {/* Live Cover Preview */}
@@ -829,7 +1096,7 @@ export default function AdminPage() {
                         {book.hasAudiobook ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#AEDDBB] text-[#234730] font-bold text-[11px]">
                             <Headphones className="w-3 h-3" />
-                            PDF + Audio
+                            {book.audiobook?.audioSrc ? "Audio Upload" : "PDF + Audio"}
                           </span>
                         ) : (
                           <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] text-[#6B5850] font-semibold text-[11px]">
@@ -841,14 +1108,23 @@ export default function AdminPage() {
                         ★ {rt.count > 0 ? rt.average.toFixed(1) : "0.0"} ({rt.count})
                       </td>
                       <td className="py-3">
-                        <button
-                          type="button"
-                          onClick={() => deleteBook(book.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FBECE9] text-[#A64438] font-bold hover:opacity-90 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Hapus
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/admin?tab=buku&edit=${book.id}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] font-bold hover:bg-[#AEDDBB] transition"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => deleteBook(book.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FBECE9] text-[#A64438] font-bold hover:opacity-90 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Hapus
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -952,5 +1228,42 @@ export default function AdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function AdminContent() {
+  const searchParams = useSearchParams();
+  const { getBookById } = useLibrary();
+
+  const tabParam = searchParams.get("tab") as AdminTab | null;
+  const editId = searchParams.get("edit") || "";
+  const editBook = editId ? getBookById(editId) : undefined;
+  const initialTab: AdminTab =
+    editBook || tabParam === "buku"
+      ? "buku"
+      : tabParam === "pengguna"
+      ? "pengguna"
+      : "ringkasan";
+
+  return (
+    <AdminInner
+      key={`${initialTab}-${editBook?.id ?? "new"}`}
+      initialTab={initialTab}
+      editBook={editBook}
+    />
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-12 text-center text-sm text-[#88766E]">
+          Memuat Panel Admin...
+        </div>
+      }
+    >
+      <AdminContent />
+    </Suspense>
   );
 }

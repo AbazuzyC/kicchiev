@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
+import { useMediaUrl } from "@/lib/use-media-url";
 import type { Book, CoverPattern } from "@/types/library";
 
 interface BookCoverProps {
@@ -210,6 +213,34 @@ function CoverMotif({
 
 export function BookCover({ book, size = "md", className = "" }: BookCoverProps) {
   const { bg, accent, ink, pattern } = book.coverTheme;
+  const resolvedCover = useMediaUrl(book.coverImage);
+  const [erroredSrc, setErroredSrc] = useState<string | null>(null);
+
+  const roundedClass = {
+    sm: "rounded-lg",
+    md: "rounded-xl",
+    lg: "rounded-2xl",
+  }[size];
+
+  if (resolvedCover && erroredSrc !== resolvedCover) {
+    return (
+      <div
+        className={`relative aspect-[3/4] w-full overflow-hidden select-none shadow-md border border-[#6B5850]/20 bg-[#EDF6EF] ${roundedClass} ${className}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={resolvedCover}
+          alt={`Sampul ${book.title}`}
+          onError={() => setErroredSrc(resolvedCover)}
+          className="w-full h-full object-cover"
+        />
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/25 via-white/10 to-transparent"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
 
   const sizeClasses = {
     sm: "p-3 rounded-lg",

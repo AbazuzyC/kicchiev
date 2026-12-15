@@ -75,8 +75,9 @@ export function Navbar() {
   const navLinks = [
     { href: "/", label: "Beranda", icon: BookOpen },
     { href: "/katalog", label: "Katalog", icon: Compass },
-    { href: "/rak-saya", label: "Rak Saya", icon: BookMarked },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }] : []),
+    ...(isAdmin
+      ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
+      : [{ href: "/rak-saya", label: "Rak Saya", icon: BookMarked }]),
   ];
 
   return (

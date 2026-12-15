@@ -9,6 +9,7 @@ import {
   Headphones,
   Layers,
   MessageSquare,
+  Pencil,
   Sparkles,
 } from "lucide-react";
 import { BookCover } from "@/components/BookCover";
@@ -24,6 +25,7 @@ export function BookCard({ book }: BookCardProps) {
   const router = useRouter();
   const {
     currentUser,
+    isAdmin,
     getBookAvailability,
     getBookRatingStats,
     getUserBookStatus,
@@ -121,7 +123,15 @@ export function BookCard({ book }: BookCardProps) {
         </div>
 
         <div className="flex items-center gap-2 pt-2 border-t border-[#D7E6DC]/80">
-          {userStatus.kind === "active_loan" ? (
+          {isAdmin ? (
+            <Link
+              href={`/admin?tab=buku&edit=${book.id}`}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs font-semibold hover:bg-[#4A3C36] transition"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#AEDDBB]" />
+              Edit Buku
+            </Link>
+          ) : userStatus.kind === "active_loan" ? (
             <button
               type="button"
               onClick={handleQuickAction}

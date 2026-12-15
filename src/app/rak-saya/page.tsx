@@ -13,6 +13,7 @@ import {
   History,
   LogIn,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   UserCheck,
 } from "lucide-react";
@@ -31,6 +32,7 @@ type ShelfTab = "pinjaman" | "antrean" | "riwayat" | "notifikasi";
 function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
   const {
     currentUser,
+    isAdmin,
     state,
     userNotifications,
     unreadNotificationsCount,
@@ -136,6 +138,34 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAdmin) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-14">
+        <div className="rounded-3xl bg-white border border-[#D7E6DC] p-8 text-center space-y-5 shadow-sm">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#6B5850] text-[#AEDDBB] flex items-center justify-center">
+            <ShieldCheck className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-bold text-[#4A3C36]">
+              Akun Admin Tidak Memiliki Rak Peminjaman
+            </h1>
+            <p className="text-sm text-[#6B5850]">
+              Sebagai Admin, Anda hanya mengelola koleksi, sampul, audiobook,
+              serta statistik pembaca melalui Dashboard Admin.
+            </p>
+          </div>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition"
+          >
+            <ShieldCheck className="w-4 h-4 text-[#AEDDBB]" />
+            Buka Dashboard Admin
+          </Link>
         </div>
       </div>
     );

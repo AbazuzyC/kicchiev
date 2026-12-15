@@ -15,6 +15,7 @@ import {
   STORAGE_KEY,
   createInitialLibraryState,
 } from "@/data/seed";
+import { clearAllMediaBlobs, deleteMediaBlob } from "@/lib/media-store";
 import { LOAN_DURATION_MS, RATING_META, getInitials } from "@/lib/format";
 import {
   computeBookAvailability,
@@ -87,6 +88,7 @@ interface LibraryContextValue {
 
   // Admin Book Management
   addBook: (input: NewBookInput) => AddBookResult;
+  updateBook: (bookId: string, input: NewBookInput) => AddBookResult;
   deleteBook: (bookId: string) => ActionResult;
 
   // Borrowing & Queue
@@ -470,6 +472,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       ];
 
       const customScript = input.audioScript?.trim();
+      const coverImage = input.coverImage?.trim() || undefined;
+      const audioSrc = input.audioSrc?.trim() || undefined;
+      const audioFileName = input.audioFileName?.trim() || undefined;
+      const audioDurationSec = input.audioDurationSec || undefined;
+
       const newBook: Book = {
         id,
         title,
@@ -490,9 +497,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           ? {
               narrator: input.narrator?.trim() || author,
               durationLabel: input.durationLabel?.trim() || "3 j 30 m",
+              audioSrc,
+              audioFileName,
+              audioDurationSec,
               tracks: chapters.map((ch, idx) => ({
                 title: ch.title,
-                durationSec: 180 + idx * 40,
+                durationSec:
+                  idx === 0 && audioDurationSec ? audioDurationSec : 180 + idx * 40,
                 transcript:
                   idx === 0 && customScript
                     ? customScript
@@ -500,6 +511,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
               })),
             }
           : undefined,
+        coverImage,
         coverTheme: {
           bg: input.coverBg || "#6B5850",
           accent: "#AEDDBB",
@@ -527,6 +539,128 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [isAdmin, state.books, commitState, pushToast]
   );
 
+  const updateBook = useCallback(
+    (bookId: string, input: NewBookInput): AddBookResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat mengedit buku." };
+      }
+      const existing = getBookFromList(state.books, bookId);
+      if (!existing) {
+        return { ok: false, message: "Buku tidak ditemukan." };
+      }
+
+      const title = input.title.trim();
+      const author = input.author.trim();
+      const publisher = input.publisher.trim();
+      const eisbn = input.eisbn.trim();
+      const category = input.category.trim();
+      const synopsis = input.synopsis.trim();
+
+      if (!title || !author || !publisher || !eisbn || !category || !synopsis) {
+        return { ok: false, message: "Lengkapi seluruh detail wajib buku." };
+      }
+
+      const duplicateEisbn = state.books.some(
+        (b) =>
+          b.id !== bookId &&
+          b.eisbn.replace(/-/g, "") === eisbn.replace(/-/g, "")
+      );
+      if (duplicateEisbn) {
+        return { ok: false, message: "Nomor EISBN sudah digunakan buku lain." };
+      }
+
+      const subtitle =
+        input.subtitle.trim() || `Karya ${author} • Terbitan ${publisher}`;
+      const customScript = input.audioScript?.trim();
+      const nextCoverImage = input.coverImage?.trim() || undefined;
+      const nextAudioSrc = input.audioSrc?.trim() || undefined;
+      const nextAudioFileName = input.audioFileName?.trim() || undefined;
+      const nextAudioDurationSec = input.audioDurationSec || undefined;
+
+      if (existing.coverImage && existing.coverImage !== nextCoverImage) {
+        void deleteMediaBlob(existing.coverImage);
+      }
+      if (
+        existing.audiobook?.audioSrc &&
+        existing.audiobook.audioSrc !== nextAudioSrc
+      ) {
+        void deleteMediaBlob(existing.audiobook.audioSrc);
+      }
+
+      const nextChapters =
+        existing.chapters.length > 0
+          ? existing.chapters
+          : [
+              {
+                title: "Bab 1: Pengantar",
+                paragraphs: [synopsis],
+              },
+            ];
+
+      const updatedBook: Book = {
+        ...existing,
+        title,
+        subtitle,
+        author,
+        publisher,
+        year: Number(input.year) || existing.year,
+        eisbn,
+        category,
+        pages: Math.max(24, Number(input.pages) || existing.pages),
+        language: input.language.trim() || existing.language,
+        totalCopies: Math.max(1, Math.min(20, Number(input.totalCopies) || 1)),
+        synopsis,
+        coverImage: nextCoverImage,
+        coverTheme: {
+          ...existing.coverTheme,
+          bg: input.coverBg || existing.coverTheme.bg,
+          pattern: input.coverPattern || existing.coverTheme.pattern,
+        },
+        hasAudiobook: Boolean(input.hasAudiobook),
+        audiobook: input.hasAudiobook
+          ? {
+              narrator: input.narrator?.trim() || author,
+              durationLabel:
+                input.durationLabel?.trim() ||
+                existing.audiobook?.durationLabel ||
+                "3 j 30 m",
+              audioSrc: nextAudioSrc,
+              audioFileName: nextAudioFileName,
+              audioDurationSec: nextAudioDurationSec,
+              tracks: (existing.audiobook?.tracks?.length
+                ? existing.audiobook.tracks
+                : nextChapters.map((ch, idx) => ({
+                    title: ch.title,
+                    durationSec: 180 + idx * 40,
+                    transcript: ch.paragraphs.join(" "),
+                  }))
+              ).map((tr, idx) =>
+                idx === 0 && customScript
+                  ? { ...tr, transcript: customScript }
+                  : tr
+              ),
+            }
+          : undefined,
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        books: prev.books.map((b) => (b.id === bookId ? updatedBook : b)),
+      }));
+
+      pushToast({
+        title: `Perubahan "${updatedBook.title}" disimpan`,
+        description: `${updatedBook.totalCopies} eksemplar${
+          updatedBook.hasAudiobook ? " • PDF + Audiobook" : " • PDF Saja"
+        }.`,
+        tone: "mint",
+      });
+
+      return { ok: true, message: "Detail buku berhasil diperbarui.", book: updatedBook };
+    },
+    [isAdmin, state.books, commitState, pushToast]
+  );
+
   const deleteBook = useCallback(
     (bookId: string): ActionResult => {
       if (!isAdmin) {
@@ -534,6 +668,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
       const book = getBookFromList(state.books, bookId);
       if (!book) return { ok: false, message: "Buku tidak ditemukan." };
+
+      void deleteMediaBlob(book.coverImage);
+      void deleteMediaBlob(book.audiobook?.audioSrc);
 
       commitState((prev) => ({
         ...prev,
@@ -555,6 +692,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   // --- BORROWING & QUEUE ---
   const borrowBook = useCallback(
     (bookId: string): ActionResult => {
+      if (isAdmin) {
+        pushToast({
+          title: "Mode Admin",
+          description: "Akun Admin tidak diperbolehkan meminjam buku.",
+          tone: "choco",
+        });
+        return { ok: false, message: "Akun Admin tidak dapat meminjam buku." };
+      }
       if (!state.currentUserId) {
         return { ok: false, message: "Silakan masuk terlebih dahulu untuk meminjam buku." };
       }
@@ -631,11 +776,19 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: "Peminjaman berhasil! Selamat membaca." };
     },
-    [state, commitState, pushToast]
+    [isAdmin, state, commitState, pushToast]
   );
 
   const joinQueue = useCallback(
     (bookId: string): ActionResult => {
+      if (isAdmin) {
+        pushToast({
+          title: "Mode Admin",
+          description: "Akun Admin tidak diperbolehkan masuk antrean buku.",
+          tone: "choco",
+        });
+        return { ok: false, message: "Akun Admin tidak dapat mengantre buku." };
+      }
       if (!state.currentUserId) {
         return { ok: false, message: "Silakan masuk terlebih dahulu untuk masuk antrean." };
       }
@@ -690,7 +843,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: `Anda terdaftar di posisi antrean #${position}.` };
     },
-    [state, borrowBook, commitState, pushToast]
+    [isAdmin, state, borrowBook, commitState, pushToast]
   );
 
   const cancelQueue = useCallback(
@@ -944,6 +1097,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetDemoData = useCallback(() => {
+    void clearAllMediaBlobs();
     const fresh = createInitialLibraryState(Date.now());
     const { state: reconciled } = reconcileState(fresh, Date.now());
     setState(reconciled);
@@ -1026,6 +1180,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     logout,
     switchDemoAccount,
     addBook,
+    updateBook,
     deleteBook,
     borrowBook,
     joinQueue,
