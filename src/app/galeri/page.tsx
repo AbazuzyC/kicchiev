@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,6 +14,7 @@ import {
   Layers,
   MapPin,
   MessageCircleQuestion,
+  Pencil,
   PlusCircle,
   RotateCcw,
   Search,
@@ -44,14 +45,24 @@ function GalleryDetailModal({
   item: GalleryItem;
   onClose: () => void;
 }) {
-  const { currentUser, submitLibrarianTicket } = useLibrary();
+  const { currentUser, isAdmin, submitLibrarianTicket } = useLibrary();
   const [zoomed, setZoomed] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportMsg, setReportMsg] = useState("");
+  const [reportError, setReportError] = useState<string | null>(null);
   const [reportSent, setReportSent] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const handleSendReport = (e: React.FormEvent) => {
     e.preventDefault();
+    setReportError(null);
     const res = submitLibrarianTicket({
       senderName: currentUser?.name || "Pengunjung Galeri",
       senderEmail: currentUser?.email || "pengunjung@kicchiev.id",
@@ -60,10 +71,12 @@ function GalleryDetailModal({
       message: reportMsg,
       relatedItemTitle: item.title,
     });
-    if (res.ok) {
-      setReportSent(true);
-      setReportMsg("");
+    if (!res.ok) {
+      setReportError(res.message);
+      return;
     }
+    setReportSent(true);
+    setReportMsg("");
   };
 
   return (
@@ -212,6 +225,17 @@ function GalleryDetailModal({
 
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-2.5">
+              {isAdmin && (
+                <Link
+                  href={`/admin?tab=galeri&editgal=${item.id}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold hover:brightness-95 transition"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit di Admin
+                </Link>
+              )}
+
               <Link
                 href={`/tanya-pustakawan?topik=${encodeURIComponent(
                   `Tanya tentang koleksi galeri "${item.title}" (${item.callNumber})`
@@ -227,6 +251,7 @@ function GalleryDetailModal({
                 onClick={() => {
                   setReportOpen((prev) => !prev);
                   setReportSent(false);
+                  setReportError(null);
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#D7E6DC] bg-white text-xs font-bold text-[#6B5850] hover:bg-[#FBECE9] hover:text-[#A64438] transition cursor-pointer"
               >
@@ -249,6 +274,11 @@ function GalleryDetailModal({
                     <label className="block text-xs font-bold text-[#A64438]">
                       Laporkan kekeliruan metadata, kredit, atau masalah citra:
                     </label>
+                    {reportError && (
+                      <p className="text-xs font-semibold text-[#A64438] bg-white/90 border border-[#E5B5AE] rounded-lg px-2.5 py-1.5">
+                        {reportError}
+                      </p>
+                    )}
                     <textarea
                       rows={2}
                       required

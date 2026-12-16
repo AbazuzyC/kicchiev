@@ -60,8 +60,13 @@ export function FloatingLibrarianWidget() {
     }
   }, [turns, open]);
 
-  // Do not render on Admin account or Admin routes
-  if (isAdmin || pathname.startsWith("/admin")) {
+  // Do not render on Admin account/routes, Tanya Pustakawan page, or Reader page
+  if (
+    isAdmin ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/tanya-pustakawan") ||
+    pathname.startsWith("/baca/")
+  ) {
     return null;
   }
 
@@ -190,6 +195,7 @@ export function FloatingLibrarianWidget() {
                         <Link
                           key={`${turn.id}-${link.href}-${link.label}`}
                           href={link.href}
+                          onClick={() => setOpen(false)}
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDF6EF] border border-[#84BE96] text-[#234730] text-[10px] font-bold hover:bg-[#AEDDBB] transition"
                         >
                           {link.label}

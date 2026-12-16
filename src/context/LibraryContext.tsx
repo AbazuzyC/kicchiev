@@ -204,22 +204,25 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     (updater: (prev: LibraryState) => LibraryState) => {
       const now = Date.now();
       setClockNow(now);
-      let promotedToasts: NotificationItem[] = [];
       setState((prev) => {
         const preReconciled = reconcileState(prev, now).state;
         const rawNext = updater(preReconciled);
         const reconciled = reconcileState(rawNext, now);
-        promotedToasts = reconciled.promotedForCurrentUser;
         persistState(reconciled.state);
+        if (reconciled.promotedForCurrentUser.length > 0) {
+          const promoted = reconciled.promotedForCurrentUser;
+          window.setTimeout(() => {
+            for (const notif of promoted) {
+              pushToast({
+                title: `Antrean Di-ACC: ${notif.bookTitle}`,
+                description: notif.message,
+                tone: "mint",
+              });
+            }
+          }, 0);
+        }
         return reconciled.state;
       });
-      for (const notif of promotedToasts) {
-        pushToast({
-          title: `Antrean Di-ACC: ${notif.bookTitle}`,
-          description: notif.message,
-          tone: "mint",
-        });
-      }
     },
     [persistState, pushToast]
   );
@@ -317,21 +320,24 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     const interval = window.setInterval(() => {
       const now = Date.now();
       setClockNow(now);
-      let promoted: NotificationItem[] = [];
       setState((prev) => {
         const res = reconcileState(prev, now);
         if (!res.changed) return prev;
-        promoted = res.promotedForCurrentUser;
         persistState(res.state);
+        if (res.promotedForCurrentUser.length > 0) {
+          const promoted = res.promotedForCurrentUser;
+          window.setTimeout(() => {
+            for (const notif of promoted) {
+              pushToast({
+                title: `Antrean Di-ACC: ${notif.bookTitle}`,
+                description: notif.message,
+                tone: "mint",
+              });
+            }
+          }, 0);
+        }
         return res.state;
       });
-      for (const notif of promoted) {
-        pushToast({
-          title: `Antrean Di-ACC: ${notif.bookTitle}`,
-          description: notif.message,
-          tone: "mint",
-        });
-      }
     }, 20000);
     return () => window.clearInterval(interval);
   }, [hydrated, persistState, pushToast]);
@@ -836,6 +842,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         books: prev.books.filter((b) => b.id !== bookId),
         loans: prev.loans.filter((l) => l.bookId !== bookId),
         queues: prev.queues.filter((q) => q.bookId !== bookId),
+        reviews: prev.reviews.filter((r) => r.bookId !== bookId),
       }));
 
       pushToast({

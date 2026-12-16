@@ -21,6 +21,7 @@ import {
 import { GalleryArtwork } from "@/components/GalleryArtwork";
 import { useLibrary } from "@/context/LibraryContext";
 import { getBookShelfZone } from "@/lib/librarian-bot";
+import { getMediaBlob, isIndexedDbRef } from "@/lib/media-store";
 import type { Book, GalleryItem } from "@/types/library";
 
 export type ZoneId =
@@ -166,7 +167,11 @@ function createSignTexture(
   return new THREE.CanvasTexture(canvas);
 }
 
-function createGalleryPlateTexture(item: GalleryItem): THREE.CanvasTexture {
+function createGalleryPlateCanvasAndTexture(item: GalleryItem): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  texture: THREE.CanvasTexture;
+} {
   const canvas = document.createElement("canvas");
   canvas.width = 360;
   canvas.height = 270;
@@ -198,7 +203,7 @@ function createGalleryPlateTexture(item: GalleryItem): THREE.CanvasTexture {
   ctx.font = "bold 13px monospace";
   ctx.fillText(`${item.callNumber} • ${item.yearLabel}`, 180, 215);
 
-  return new THREE.CanvasTexture(canvas);
+  return { canvas, ctx, texture: new THREE.CanvasTexture(canvas) };
 }
 
 function yawPitchFromLook(
@@ -242,6 +247,7 @@ export function VirtualLibrary3D({
 
   const startZone =
     LIBRARY_ZONES.find((z) => z.id === initialZone) || LIBRARY_ZONES[0];
+  const initialLookAngles = yawPitchFromLook(startZone.camPos, startZone.lookAt);
 
   const [activeZoneId, setActiveZoneId] = useState<ZoneId>(startZone.id);
   const [selectedZone, setSelectedZone] = useState<ZoneMeta | null>(startZone);
@@ -249,6 +255,7 @@ export function VirtualLibrary3D({
     null
   );
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+  const [webglError, setWebglError] = useState(false);
   const [playerMapPos, setPlayerMapPos] = useState<{
     xPct: number;
     yPct: number;
@@ -256,7 +263,7 @@ export function VirtualLibrary3D({
   }>({
     xPct: startZone.mapPercent.x,
     yPct: startZone.mapPercent.y,
-    yawDeg: 0,
+    yawDeg: (-initialLookAngles.yaw * 180) / Math.PI,
   });
 
   // Camera glide target ref
@@ -326,7 +333,14 @@ export function VirtualLibrary3D({
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      const t = window.setTimeout(() => setWebglError(true), 0);
+      return () => window.clearTimeout(t);
+    }
+
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -361,6 +375,8 @@ export function VirtualLibrary3D({
     // Track clickable meshes
     const interactiveMeshes: THREE.Object3D[] = [];
     const disposableTextures: THREE.Texture[] = [];
+    const createdBlobUrls: string[] = [];
+    let effectCancelled = false;
 
     const registerClickable = (
       obj: THREE.Object3D,
@@ -499,7 +515,11 @@ export function VirtualLibrary3D({
       // Click hitbox
       const hitbox = new THREE.Mesh(
         new THREE.BoxGeometry(3.5, 2.7, 0.8),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
       );
       hitbox.position.y = 1.35;
       registerClickable(hitbox, { zoneId, label });
@@ -572,7 +592,11 @@ export function VirtualLibrary3D({
 
     const deskHit = new THREE.Mesh(
       new THREE.BoxGeometry(4.6, 2.6, 1.7),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
     );
     deskHit.position.y = 1.3;
     registerClickable(deskHit, {
@@ -632,7 +656,11 @@ export function VirtualLibrary3D({
 
       const tableHit = new THREE.Mesh(
         new THREE.BoxGeometry(3.0, 1.5, 2.2),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
       );
       tableHit.position.y = 0.8;
       registerClickable(tableHit, {
@@ -673,7 +701,11 @@ export function VirtualLibrary3D({
     audioGroup.add(podRing);
     const audioHit = new THREE.Mesh(
       new THREE.CylinderGeometry(2.2, 2.2, 2.4, 16),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
     );
     audioHit.position.y = 1.2;
     registerClickable(audioHit, {
@@ -735,8 +767,37 @@ export function VirtualLibrary3D({
       );
       frameGroup.add(border);
 
-      const plateTex = createGalleryPlateTexture(item);
+      const { canvas, ctx, texture: plateTex } =
+        createGalleryPlateCanvasAndTexture(item);
       disposableTextures.push(plateTex);
+
+      if (item.imageSrc) {
+        const loadFrameImage = async () => {
+          let srcToLoad = item.imageSrc!;
+          if (isIndexedDbRef(srcToLoad)) {
+            const blob = await getMediaBlob(srcToLoad);
+            if (!blob || effectCancelled) return;
+            srcToLoad = URL.createObjectURL(blob);
+            createdBlobUrls.push(srcToLoad);
+          }
+          if (effectCancelled) return;
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            if (effectCancelled) return;
+            ctx.fillStyle = "#2A221E";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 10, 10, canvas.width - 20, canvas.height - 20);
+            ctx.strokeStyle = item.era === "bersejarah" ? "#EADFCB" : "#AEDDBB";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+            plateTex.needsUpdate = true;
+          };
+          img.src = srcToLoad;
+        };
+        void loadFrameImage();
+      }
+
       const art = new THREE.Mesh(
         new THREE.PlaneGeometry(2.42, 1.8),
         new THREE.MeshStandardMaterial({ map: plateTex })
@@ -759,6 +820,18 @@ export function VirtualLibrary3D({
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
 
+    const clearInputs = () => {
+      keysRef.current = {};
+      moveHoldRef.current = {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        turnLeft: false,
+        turnRight: false,
+      };
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
       movedDist = 0;
@@ -769,6 +842,7 @@ export function VirtualLibrary3D({
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -784,6 +858,17 @@ export function VirtualLibrary3D({
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
       } else {
+        const insideCanvas =
+          e.target === renderer.domElement &&
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom;
+        if (!insideCanvas) {
+          setHoveredLabel(null);
+          renderer.domElement.style.cursor = "grab";
+          return;
+        }
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects(interactiveMeshes, false);
         if (hits.length > 0 && hits[0].distance < 22) {
@@ -796,11 +881,27 @@ export function VirtualLibrary3D({
       }
     };
 
+    const onPointerLeave = () => {
+      if (!isDragging) {
+        setHoveredLabel(null);
+        renderer.domElement.style.cursor = "grab";
+      }
+    };
+
     const onPointerUp = (e: PointerEvent) => {
+      moveHoldRef.current = {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        turnLeft: false,
+        turnRight: false,
+      };
       if (!isDragging) return;
       isDragging = false;
       if (movedDist < 6) {
         const rect = renderer.domElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNdc, camera);
@@ -845,11 +946,19 @@ export function VirtualLibrary3D({
 
     const domEl = renderer.domElement;
     domEl.addEventListener("pointerdown", onPointerDown);
+    domEl.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearInputs);
     window.addEventListener("resize", onResize);
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => onResize())
+        : null;
+    resizeObserver?.observe(container);
 
     // Animation loop
     let animId = 0;
@@ -862,12 +971,19 @@ export function VirtualLibrary3D({
       lastTime = now;
 
       if (glideRef.current.active) {
-        camera.position.lerp(glideRef.current.targetPos, 0.1);
-        yaw += (glideRef.current.targetYaw - yaw) * 0.1;
-        pitch += (glideRef.current.targetPitch - pitch) * 0.1;
+        camera.position.lerp(glideRef.current.targetPos, 0.12);
+        const yawDiff = Math.atan2(
+          Math.sin(glideRef.current.targetYaw - yaw),
+          Math.cos(glideRef.current.targetYaw - yaw)
+        );
+        yaw += yawDiff * 0.12;
+        pitch += (glideRef.current.targetPitch - pitch) * 0.12;
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
-        if (camera.position.distanceTo(glideRef.current.targetPos) < 0.08) {
+        if (
+          camera.position.distanceTo(glideRef.current.targetPos) < 0.08 &&
+          Math.abs(yawDiff) < 0.015
+        ) {
           glideRef.current.active = false;
         }
       } else {
@@ -943,15 +1059,22 @@ export function VirtualLibrary3D({
     animId = requestAnimationFrame(animate);
 
     return () => {
+      effectCancelled = true;
       cancelAnimationFrame(animId);
+      resizeObserver?.disconnect();
       domEl.removeEventListener("pointerdown", onPointerDown);
+      domEl.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearInputs);
       window.removeEventListener("resize", onResize);
       for (const tex of disposableTextures) {
         tex.dispose();
+      }
+      for (const url of createdBlobUrls) {
+        URL.revokeObjectURL(url);
       }
       renderer.dispose();
     };
@@ -994,148 +1117,191 @@ export function VirtualLibrary3D({
 
       {/* Main 3D Viewport + Side Inspector */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* 3D Canvas Container */}
+        {/* 3D Canvas Container or 2D Floor Plan Fallback */}
         <div className="xl:col-span-8 relative rounded-3xl overflow-hidden border-2 border-[#D7E6DC] bg-[#DCE8E0] shadow-md">
-          <div
-            ref={mountRef}
-            className="w-full h-[460px] sm:h-[540px] select-none touch-none"
-          />
-
-          {/* Top-left instructions & hover tooltip */}
-          <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-            <div className="px-3.5 py-2 rounded-2xl bg-[#4A3C36]/85 backdrop-blur-xs text-[#F7FBF8] text-[11px] space-y-0.5 max-w-xs">
-              <p className="font-bold text-[#AEDDBB] flex items-center gap-1.5">
-                <MousePointerClick className="w-3.5 h-3.5" />
-                Kontrol Jelajah 3D
-              </p>
-              <p>
-                <strong>WASD / Panah</strong> berjalan • <strong>Seret layar</strong> putar kamera • <strong>Klik rak/karya</strong> lihat detail.
-              </p>
-            </div>
-
-            {hoveredLabel && (
-              <div className="px-3.5 py-1.5 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold shadow-md">
-                Klik: {hoveredLabel}
+          {webglError ? (
+            <div className="w-full min-h-[460px] sm:min-h-[540px] bg-[#2F2622] text-[#F7FBF8] p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AEDDBB] text-[#234730] text-xs font-bold">
+                  <Compass className="w-3.5 h-3.5" />
+                  Mode Denah Interaktif 2D
+                </span>
+                <p className="text-xs text-[#F7FBF8]/80">
+                  Perangkat Anda tidak mendukung WebGL 3D. Klik titik zona di
+                  denah untuk melihat koleksi buku & pameran galeri.
+                </p>
               </div>
-            )}
-          </div>
-
-          {/* Bottom-left Minimap Radar */}
-          <div className="absolute bottom-3 left-3 w-36 h-32 rounded-2xl bg-[#4A3C36]/88 backdrop-blur-xs border border-[#AEDDBB]/40 p-2 text-white hidden sm:block">
-            <div className="flex items-center justify-between text-[9px] font-bold text-[#AEDDBB] mb-1">
-              <span className="flex items-center gap-1">
-                <Compass className="w-3 h-3" />
-                DENAH 2D
-              </span>
-              <span>LT. 1</span>
+              <div className="relative flex-1 min-h-[300px] rounded-2xl bg-[#3B302B] border border-[#AEDDBB]/30">
+                {LIBRARY_ZONES.map((z) => (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => teleportToZone(z)}
+                    style={{
+                      left: `${z.mapPercent.x}%`,
+                      top: `${z.mapPercent.y}%`,
+                    }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                      activeZoneId === z.id
+                        ? "bg-[#AEDDBB] border-white text-[#234730] scale-105 shadow-lg"
+                        : "bg-[#6B5850] border-[#AEDDBB]/50 text-[#F7FBF8] hover:bg-[#AEDDBB] hover:text-[#234730]"
+                    }`}
+                  >
+                    {z.shortLabel}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="relative w-full h-[88px] rounded-xl bg-[#2F2622] border border-white/15 overflow-hidden">
-              {LIBRARY_ZONES.map((z) => (
-                <button
-                  key={z.id}
-                  type="button"
-                  onClick={() => teleportToZone(z)}
-                  title={z.label}
-                  style={{
-                    left: `${z.mapPercent.x}%`,
-                    top: `${z.mapPercent.y}%`,
-                  }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border cursor-pointer transition ${
-                    activeZoneId === z.id
-                      ? "bg-[#AEDDBB] border-white scale-125"
-                      : "bg-white/45 border-white/60 hover:bg-[#AEDDBB]"
-                  }`}
-                />
-              ))}
-              {/* Player real-time dot & heading */}
+          ) : (
+            <>
               <div
-                style={{
-                  left: `${playerMapPos.xPct}%`,
-                  top: `${playerMapPos.yPct}%`,
-                  transform: `translate(-50%, -50%) rotate(${playerMapPos.yawDeg}deg)`,
-                }}
-                className="absolute pointer-events-none"
-              >
-                <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-b-[10px] border-l-transparent border-r-transparent border-b-[#AEDDBB]" />
-              </div>
-            </div>
-          </div>
+                ref={mountRef}
+                className="w-full h-[460px] sm:h-[540px] select-none touch-none"
+              />
 
-          {/* Bottom-right On-screen Movement Pad */}
-          <div className="absolute bottom-3 right-3 flex flex-col items-center gap-1 bg-[#4A3C36]/80 backdrop-blur-xs p-2 rounded-2xl border border-white/15">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onPointerDown={() => setHold("turnLeft", true)}
-                onPointerUp={() => setHold("turnLeft", false)}
-                onPointerLeave={() => setHold("turnLeft", false)}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer"
-                title="Putar Kiri (Q)"
-              >
-                Q↺
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => setHold("forward", true)}
-                onPointerUp={() => setHold("forward", false)}
-                onPointerLeave={() => setHold("forward", false)}
-                className="w-8 h-8 rounded-lg bg-[#AEDDBB] text-[#234730] flex items-center justify-center cursor-pointer"
-                aria-label="Maju"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => setHold("turnRight", true)}
-                onPointerUp={() => setHold("turnRight", false)}
-                onPointerLeave={() => setHold("turnRight", false)}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer"
-                title="Putar Kanan (E)"
-              >
-                E↻
-              </button>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onPointerDown={() => setHold("left", true)}
-                onPointerUp={() => setHold("left", false)}
-                onPointerLeave={() => setHold("left", false)}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-                aria-label="Geser Kiri"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => setHold("backward", true)}
-                onPointerUp={() => setHold("backward", false)}
-                onPointerLeave={() => setHold("backward", false)}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-                aria-label="Mundur"
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => setHold("right", true)}
-                onPointerUp={() => setHold("right", false)}
-                onPointerLeave={() => setHold("right", false)}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-                aria-label="Geser Kanan"
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => teleportToZone(LIBRARY_ZONES[0])}
-              className="w-full py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#AEDDBB] text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset Posisi
-            </button>
-          </div>
+              {/* Top-left instructions & hover tooltip */}
+              <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                <div className="px-3.5 py-2 rounded-2xl bg-[#4A3C36]/85 backdrop-blur-xs text-[#F7FBF8] text-[11px] space-y-0.5 max-w-xs">
+                  <p className="font-bold text-[#AEDDBB] flex items-center gap-1.5">
+                    <MousePointerClick className="w-3.5 h-3.5" />
+                    Kontrol Jelajah 3D
+                  </p>
+                  <p>
+                    <strong>WASD / Panah</strong> berjalan • <strong>Seret layar</strong> putar kamera • <strong>Klik rak/karya</strong> lihat detail.
+                  </p>
+                </div>
+
+                {hoveredLabel && (
+                  <div className="px-3.5 py-1.5 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold shadow-md">
+                    Klik: {hoveredLabel}
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom-left Minimap Radar */}
+              <div className="absolute bottom-3 left-3 w-36 h-32 rounded-2xl bg-[#4A3C36]/88 backdrop-blur-xs border border-[#AEDDBB]/40 p-2 text-white hidden sm:block">
+                <div className="flex items-center justify-between text-[9px] font-bold text-[#AEDDBB] mb-1">
+                  <span className="flex items-center gap-1">
+                    <Compass className="w-3 h-3" />
+                    DENAH 2D
+                  </span>
+                  <span>LT. 1</span>
+                </div>
+                <div className="relative w-full h-[88px] rounded-xl bg-[#2F2622] border border-white/15 overflow-hidden">
+                  {LIBRARY_ZONES.map((z) => (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => teleportToZone(z)}
+                      title={z.label}
+                      style={{
+                        left: `${z.mapPercent.x}%`,
+                        top: `${z.mapPercent.y}%`,
+                      }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border cursor-pointer transition ${
+                        activeZoneId === z.id
+                          ? "bg-[#AEDDBB] border-white scale-125"
+                          : "bg-white/45 border-white/60 hover:bg-[#AEDDBB]"
+                      }`}
+                    />
+                  ))}
+                  {/* Player real-time dot & heading */}
+                  <div
+                    style={{
+                      left: `${playerMapPos.xPct}%`,
+                      top: `${playerMapPos.yPct}%`,
+                      transform: `translate(-50%, -50%) rotate(${playerMapPos.yawDeg}deg)`,
+                    }}
+                    className="absolute pointer-events-none"
+                  >
+                    <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-b-[10px] border-l-transparent border-r-transparent border-b-[#AEDDBB]" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom-right On-screen Movement Pad */}
+              <div className="absolute bottom-3 right-3 flex flex-col items-center gap-1 bg-[#4A3C36]/80 backdrop-blur-xs p-2 rounded-2xl border border-white/15">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("turnLeft", true)}
+                    onPointerUp={() => setHold("turnLeft", false)}
+                    onPointerLeave={() => setHold("turnLeft", false)}
+                    onPointerCancel={() => setHold("turnLeft", false)}
+                    className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer"
+                    title="Putar Kiri (Q)"
+                  >
+                    Q↺
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("forward", true)}
+                    onPointerUp={() => setHold("forward", false)}
+                    onPointerLeave={() => setHold("forward", false)}
+                    onPointerCancel={() => setHold("forward", false)}
+                    className="w-8 h-8 rounded-lg bg-[#AEDDBB] text-[#234730] flex items-center justify-center cursor-pointer"
+                    aria-label="Maju"
+                  >
+                    <ArrowUp className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("turnRight", true)}
+                    onPointerUp={() => setHold("turnRight", false)}
+                    onPointerLeave={() => setHold("turnRight", false)}
+                    onPointerCancel={() => setHold("turnRight", false)}
+                    className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer"
+                    title="Putar Kanan (E)"
+                  >
+                    E↻
+                  </button>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("left", true)}
+                    onPointerUp={() => setHold("left", false)}
+                    onPointerLeave={() => setHold("left", false)}
+                    onPointerCancel={() => setHold("left", false)}
+                    className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Geser Kiri"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("backward", true)}
+                    onPointerUp={() => setHold("backward", false)}
+                    onPointerLeave={() => setHold("backward", false)}
+                    onPointerCancel={() => setHold("backward", false)}
+                    className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Mundur"
+                  >
+                    <ArrowDown className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => setHold("right", true)}
+                    onPointerUp={() => setHold("right", false)}
+                    onPointerLeave={() => setHold("right", false)}
+                    onPointerCancel={() => setHold("right", false)}
+                    className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Geser Kanan"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => teleportToZone(LIBRARY_ZONES[0])}
+                  className="w-full py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#AEDDBB] text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset Posisi
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Right Zone / Exhibit Inspector */}

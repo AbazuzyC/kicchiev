@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import type { Metadata } from "next";
 import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
@@ -38,19 +38,15 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      data-scroll-behavior="smooth"
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F7FBF8] text-[#6B5850]">
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col bg-[#F7FBF8] text-[#6B5850]"
+      >
         <LibraryProvider>
-          <Suspense
-            fallback={
-              <div className="min-h-screen bg-[#F7FBF8] flex flex-col">
-                <header className="h-16 bg-[#F7FBF8] border-b border-[#D7E6DC]" />
-              </div>
-            }
-          >
-            <AppShell>{children}</AppShell>
-          </Suspense>
+          <AppShell>{children}</AppShell>
           <ToastContainer />
         </LibraryProvider>
       </body>

@@ -93,8 +93,12 @@ export function Navbar({
     <header className="sticky top-0 z-40 bg-[#F7FBF8]/95 backdrop-blur-md border-b border-[#D7E6DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-16 flex items-center justify-between gap-3">
-          {/* Sidebar Toggle + Brand: Kicchiev */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Sidebar Toggle + Brand: Kicchiev (hidden on lg desktop when sidebar is open to avoid duplicate branding) */}
+          <div
+            className={`flex items-center gap-2.5 shrink-0 ${
+              onToggleSidebar && sidebarOpen ? "lg:hidden" : ""
+            }`}
+          >
             {onToggleSidebar && (
               <button
                 type="button"
@@ -324,7 +328,12 @@ export function Navbar({
 
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={() => {
+                    logout();
+                    if (pathname.startsWith("/admin")) {
+                      router.push("/");
+                    }
+                  }}
                   className="p-2 rounded-full border border-[#D7E6DC] bg-white text-[#6B5850] hover:bg-[#FBECE9] hover:text-[#A64438] transition cursor-pointer"
                   title="Keluar akun"
                   aria-label="Keluar akun"
@@ -352,14 +361,30 @@ export function Navbar({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 rounded-xl bg-white border border-[#D7E6DC] text-[#6B5850] cursor-pointer"
-            aria-label="Toggle menu navigasi"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="lg:hidden flex items-center gap-2">
+            {currentUser && (
+              <Link
+                href={isAdmin ? "/admin?tab=notifikasi" : "/rak-saya?tab=notifikasi"}
+                className="relative p-2 rounded-xl bg-white border border-[#D7E6DC] text-[#6B5850]"
+                aria-label="Notifikasi"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#6B5850] text-[#AEDDBB] text-[9px] font-bold flex items-center justify-center">
+                    {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+                  </span>
+                )}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="p-2 rounded-xl bg-white border border-[#D7E6DC] text-[#6B5850] cursor-pointer"
+              aria-label="Buka atau tutup pencarian dan menu cepat"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
@@ -426,6 +451,9 @@ export function Navbar({
                   onClick={() => {
                     logout();
                     setMobileMenuOpen(false);
+                    if (pathname.startsWith("/admin")) {
+                      router.push("/");
+                    }
                   }}
                   className="px-3 py-1.5 rounded-full bg-[#FBECE9] text-[#A64438] text-xs font-bold"
                 >

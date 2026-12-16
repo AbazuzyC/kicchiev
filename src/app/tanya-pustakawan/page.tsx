@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -85,6 +85,14 @@ function TanyaPustakawanInner({ initialTopic }: { initialTopic: string }) {
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (turns.length > 1) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [turns.length]);
 
   const visibleTickets = useMemo(() => {
     const sorted = [...librarianTickets].sort((a, b) => b.createdAt - a.createdAt);
@@ -291,6 +299,7 @@ function TanyaPustakawanInner({ initialTopic }: { initialTopic: string }) {
                 )}
               </div>
             ))}
+            <div ref={chatEndRef} />
           </div>
 
           {/* Chat Input */}

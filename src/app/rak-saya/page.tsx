@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
   BookMarked,
@@ -29,6 +29,7 @@ import {
 type ShelfTab = "pinjaman" | "antrean" | "riwayat" | "notifikasi";
 
 function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
+  const router = useRouter();
   const {
     currentUser,
     isAdmin,
@@ -184,7 +185,13 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                router.replace(
+                  tab.id === "pinjaman" ? "/rak-saya" : `/rak-saya?tab=${tab.id}`,
+                  { scroll: false }
+                );
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer ${
                 active
                   ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730] shadow-xs"

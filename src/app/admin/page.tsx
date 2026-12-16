@@ -179,9 +179,16 @@ function AdminInner({
 
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const loggedUnauthRef = useRef(false);
+  const wasAdminRef = useRef(false);
 
   useEffect(() => {
-    if (hydrated && !isAdmin && !loggedUnauthRef.current) {
+    if (isAdmin) {
+      wasAdminRef.current = true;
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (hydrated && !isAdmin && !wasAdminRef.current && !loggedUnauthRef.current) {
       loggedUnauthRef.current = true;
       reportUnauthorizedAccess("/admin");
     }
@@ -721,7 +728,13 @@ function AdminInner({
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                router.replace(
+                  t.id === "ringkasan" ? "/admin" : `/admin?tab=${t.id}`,
+                  { scroll: false }
+                );
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer ${
                 active
                   ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730]"
@@ -871,51 +884,57 @@ function AdminInner({
             <h2 className="font-display text-xl font-bold text-[#4A3C36]">
               Peminjam Aktif Saat Ini ({stats.activeLoans.length})
             </h2>
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#D7E6DC] text-[#88766E]">
-                  <th className="py-2.5 pr-4">Peminjam</th>
-                  <th className="py-2.5 pr-4">Judul Buku</th>
-                  <th className="py-2.5 pr-4">Copy</th>
-                  <th className="py-2.5 pr-4">Pinjam</th>
-                  <th className="py-2.5 pr-4">Batas 7 Hari</th>
-                  <th className="py-2.5">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#D7E6DC]/60">
-                {stats.activeLoans.map((loan) => {
-                  const b = getBookById(loan.bookId);
-                  return (
-                    <tr key={loan.id}>
-                      <td className="py-2.5 pr-4 font-bold text-[#4A3C36]">
-                        {getUserName(loan.userId)}
-                      </td>
-                      <td className="py-2.5 pr-4 text-[#6B5850]">
-                        {b ? b.title : loan.bookId}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono-code">
-                        #{loan.copyNumber}
-                      </td>
-                      <td className="py-2.5 pr-4 text-[#88766E]">
-                        {formatShortDate(loan.borrowedAt)}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono-code text-[#234730]">
-                        {formatShortDate(loan.expiresAt)}
-                      </td>
-                      <td className="py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => adminReleaseLoan(loan.id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] font-bold hover:bg-[#AEDDBB] transition cursor-pointer"
-                        >
-                          Selesaikan
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {stats.activeLoans.length === 0 ? (
+              <p className="text-xs text-[#88766E]">
+                Belum ada peminjaman aktif saat ini.
+              </p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#D7E6DC] text-[#88766E]">
+                    <th className="py-2.5 pr-4">Peminjam</th>
+                    <th className="py-2.5 pr-4">Judul Buku</th>
+                    <th className="py-2.5 pr-4">Copy</th>
+                    <th className="py-2.5 pr-4">Pinjam</th>
+                    <th className="py-2.5 pr-4">Batas 7 Hari</th>
+                    <th className="py-2.5">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D7E6DC]/60">
+                  {stats.activeLoans.map((loan) => {
+                    const b = getBookById(loan.bookId);
+                    return (
+                      <tr key={loan.id}>
+                        <td className="py-2.5 pr-4 font-bold text-[#4A3C36]">
+                          {getUserName(loan.userId)}
+                        </td>
+                        <td className="py-2.5 pr-4 text-[#6B5850]">
+                          {b ? b.title : loan.bookId}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono-code">
+                          #{loan.copyNumber}
+                        </td>
+                        <td className="py-2.5 pr-4 text-[#88766E]">
+                          {formatShortDate(loan.borrowedAt)}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono-code text-[#234730]">
+                          {formatShortDate(loan.expiresAt)}
+                        </td>
+                        <td className="py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => adminReleaseLoan(loan.id)}
+                            className="px-2.5 py-1 rounded-lg bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] font-bold hover:bg-[#AEDDBB] transition cursor-pointer"
+                          >
+                            Selesaikan
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}
@@ -1048,7 +1067,13 @@ function AdminInner({
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36] focus:outline-none focus:border-[#6B5850]"
                     >
-                      {CATEGORY_OPTIONS.map((c) => (
+                      {Array.from(
+                        new Set(
+                          editBook?.category
+                            ? [editBook.category, ...CATEGORY_OPTIONS]
+                            : CATEGORY_OPTIONS
+                        )
+                      ).map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -1554,7 +1579,13 @@ function AdminInner({
                       onChange={(e) => setGalCategory(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
                     >
-                      {GALLERY_CATEGORIES.map((c) => (
+                      {Array.from(
+                        new Set(
+                          editGallery?.category
+                            ? [editGallery.category, ...GALLERY_CATEGORIES]
+                            : GALLERY_CATEGORIES
+                        )
+                      ).map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -1741,6 +1772,15 @@ function AdminInner({
                       ? "Simpan Perubahan Galeri"
                       : "Terbitkan ke Katalog Gallery"}
                   </button>
+                  {editGallery && (
+                    <button
+                      type="button"
+                      onClick={() => router.push("/admin?tab=galeri")}
+                      className="px-5 py-3 rounded-xl border border-[#D7E6DC] text-sm font-bold text-[#6B5850] hover:bg-[#EDF6EF] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  )}
                 </div>
               </form>
 
@@ -1959,6 +1999,12 @@ function AdminInner({
                         const res = replyLibrarianTicket(ticket.id, text);
                         if (res.ok) {
                           setReplyDrafts((prev) => ({ ...prev, [ticket.id]: "" }));
+                        } else {
+                          pushToast({
+                            title: "Balasan belum terkirim",
+                            description: res.message,
+                            tone: "alert",
+                          });
                         }
                       }}
                       className="flex flex-col sm:flex-row gap-2"

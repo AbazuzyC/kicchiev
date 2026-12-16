@@ -39,6 +39,138 @@ export function getBookShelfZone(category: string): {
   };
 }
 
+const BOT_STOP_WORDS = new Set([
+  "apakah",
+  "apa",
+  "ada",
+  "buku",
+  "koleksi",
+  "tersedia",
+  "bisa",
+  "dipinjam",
+  "pinjam",
+  "saya",
+  "aku",
+  "mau",
+  "ingin",
+  "cari",
+  "carikan",
+  "tolong",
+  "yang",
+  "di",
+  "ke",
+  "dari",
+  "untuk",
+  "tentang",
+  "dengan",
+  "dan",
+  "atau",
+  "ini",
+  "itu",
+  "dong",
+  "ya",
+  "nih",
+  "gak",
+  "tidak",
+  "kicchiev",
+  "rekomendasi",
+  "status",
+  "foto",
+  "gambar",
+  "galeri",
+  "citra",
+  "diam",
+  "arsip",
+  "masih",
+  "sudah",
+  "bagaimana",
+  "gimana",
+  "cara",
+  "dimana",
+  "mana",
+  "berapa",
+  "lihat",
+]);
+
+function extractKeywords(query: string): string[] {
+  return query
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2 && !BOT_STOP_WORDS.has(w));
+}
+
+function findMatchingBooks(books: Book[], query: string): Book[] {
+  const keywords = extractKeywords(query);
+  if (keywords.length === 0) return [];
+
+  const exact = searchBooksGeneral(books, keywords.join(" "));
+  if (exact.length > 0) return exact;
+
+  const scored = books
+    .map((book) => {
+      const haystack = [
+        book.title,
+        book.subtitle,
+        book.author,
+        book.publisher,
+        book.eisbn,
+        book.category,
+        String(book.year),
+        book.synopsis,
+        book.audiobook?.narrator || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      const score = keywords.reduce(
+        (acc, kw) => (haystack.includes(kw) ? acc + 1 : acc),
+        0
+      );
+      return { book, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored.map((entry) => entry.book);
+}
+
+function findMatchingGallery(items: GalleryItem[], query: string): GalleryItem[] {
+  const keywords = extractKeywords(query);
+  if (keywords.length === 0) return [];
+
+  const exact = searchGalleryItems(items, keywords.join(" "));
+  if (exact.length > 0) return exact;
+
+  const scored = items
+    .map((item) => {
+      const haystack = [
+        item.title,
+        item.creator,
+        item.mediaType,
+        item.era,
+        item.yearLabel,
+        item.category,
+        item.location,
+        item.sourceArchive,
+        item.callNumber,
+        item.description,
+        item.bibliographicNotes,
+      ]
+        .join(" ")
+        .toLowerCase();
+      const score = keywords.reduce(
+        (acc, kw) => (haystack.includes(kw) ? acc + 1 : acc),
+        0
+      );
+      return { item, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored.map((entry) => entry.item);
+}
+
 export function generateLibrarianBotReply(
   query: string,
   books: Book[],
@@ -54,9 +186,10 @@ export function generateLibrarianBotReply(
     lower.includes("antre") ||
     lower.includes("durasi") ||
     lower.includes("kembali") ||
-    lower.includes("cara")
+    lower.includes("cara") ||
+    lower.includes("tersedia")
   ) {
-    const matchedBooks = searchBooksGeneral(books, q).slice(0, 2);
+    const matchedBooks = findMatchingBooks(books, q).slice(0, 2);
     if (matchedBooks.length > 0 && !lower.includes("bagaimana cara")) {
       const details = matchedBooks
         .map((b) => {
@@ -121,8 +254,9 @@ export function generateLibrarianBotReply(
     lower.includes("arsip") ||
     lower.includes("bersejarah");
 
-  const matchedGallery = searchGalleryItems(galleryItems, q);
+  const matchedGallery = findMatchingGallery(galleryItems, q);
   if (isGalleryIntent || (matchedGallery.length > 0 && matchedGallery.length <= 4)) {
+    const keywords = extractKeywords(q);
     const items =
       matchedGallery.length > 0
         ? matchedGallery.slice(0, 3)
@@ -144,7 +278,10 @@ export function generateLibrarianBotReply(
       links: [
         {
           label: "Buka Katalog Galeri Lengkap",
-          href: matchedGallery.length > 0 ? `/galeri?q=${encodeURIComponent(q)}` : "/galeri",
+          href:
+            matchedGallery.length > 0 && keywords.length > 0
+              ? `/galeri?q=${encodeURIComponent(keywords[0])}`
+              : "/galeri",
           badge: `${items.length} item`,
         },
         { label: "Lihat Pameran di Peta 3D", href: "/peta-3d?zona=galeri" },
@@ -173,8 +310,8 @@ export function generateLibrarianBotReply(
   }
 
   // General catalog search across books & gallery
-  const bookMatches = searchBooksGeneral(books, q).slice(0, 3);
-  const galMatches = searchGalleryItems(galleryItems, q).slice(0, 2);
+  const bookMatches = findMatchingBooks(books, q).slice(0, 3);
+  const galMatches = findMatchingGallery(galleryItems, q).slice(0, 2);
 
   if (bookMatches.length > 0 || galMatches.length > 0) {
     const parts: string[] = [];
