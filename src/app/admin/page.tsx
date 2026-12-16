@@ -1,33 +1,84 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
   BarChart3,
+  Bell,
   BookOpen,
   BookPlus,
+  CheckCircle2,
   Clock,
   Headphones,
   ImagePlus,
+  Images,
   Layers,
   Lock,
+  MessageCircleQuestion,
   MessageSquare,
   Music2,
   Pencil,
+  Send,
+  ShieldAlert,
   ShieldCheck,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 import { BookCover } from "@/components/BookCover";
+import { GalleryArtwork } from "@/components/GalleryArtwork";
 import { useLibrary } from "@/context/LibraryContext";
-import { formatShortDate } from "@/lib/format";
+import { formatDateTime, formatShortDate } from "@/lib/format";
 import { saveMediaBlob } from "@/lib/media-store";
 import { useMediaUrl } from "@/lib/use-media-url";
-import type { Book, CoverPattern } from "@/types/library";
+import type {
+  Book,
+  CoverPattern,
+  GalleryArtworkMotif,
+  GalleryEra,
+  GalleryItem,
+  GalleryMediaType,
+  NotificationType,
+} from "@/types/library";
 
-type AdminTab = "ringkasan" | "buku" | "pengguna";
+type AdminTab =
+  | "ringkasan"
+  | "buku"
+  | "galeri"
+  | "pesan"
+  | "notifikasi"
+  | "pengguna";
+
+type AdminNotifFilter =
+  | "semua"
+  | "keamanan"
+  | "pesan"
+  | "stok"
+  | "peminjaman"
+  | "ulasan";
+
+const GALLERY_CATEGORIES = [
+  "Sejarah Kota & Maritim",
+  "Botani & Sains Alam",
+  "Kartografi & Sejarah",
+  "Sains & Arsitektur",
+  "Arsitektur & Ruang Baca",
+  "Desain & Seni Kriya",
+  "Pers & Literasi",
+  "Sains & Astronomi",
+  "Budaya & Masyarakat",
+];
+
+const GALLERY_MOTIFS: { value: GalleryArtworkMotif; label: string }[] = [
+  { value: "batavia-harbor", label: "Pelabuhan Bersejarah" },
+  { value: "botanical-plate", label: "Pelat Botani" },
+  { value: "archipelago-map", label: "Peta Kepulauan" },
+  { value: "observatory-dome", label: "Kubah Observatorium" },
+  { value: "reading-pavilion", label: "Paviliun Ruang Baca" },
+  { value: "spice-vessel", label: "Kriya & Motif Timur" },
+];
 
 const PRESET_COVERS = [
   { label: "Choco Klasik", bg: "#6B5850" },
@@ -91,9 +142,11 @@ function readAudioDuration(file: File): Promise<number | undefined> {
 function AdminInner({
   initialTab,
   editBook,
+  editGallery,
 }: {
   initialTab: AdminTab;
   editBook?: Book;
+  editGallery?: GalleryItem;
 }) {
   const router = useRouter();
   const {
@@ -101,9 +154,21 @@ function AdminInner({
     isAdmin,
     state,
     books,
+    galleryItems,
+    librarianTickets,
+    userNotifications,
+    unreadNotificationsCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    reportUnauthorizedAccess,
     addBook,
     updateBook,
     deleteBook,
+    addGalleryItem,
+    updateGalleryItem,
+    deleteGalleryItem,
+    replyLibrarianTicket,
+    resolveLibrarianTicket,
     adminReleaseLoan,
     getBookAvailability,
     getBookRatingStats,
@@ -113,6 +178,14 @@ function AdminInner({
   } = useLibrary();
 
   const [tab, setTab] = useState<AdminTab>(initialTab);
+  const loggedUnauthRef = useRef(false);
+
+  useEffect(() => {
+    if (hydrated && !isAdmin && !loggedUnauthRef.current) {
+      loggedUnauthRef.current = true;
+      reportUnauthorizedAccess("/admin");
+    }
+  }, [hydrated, isAdmin, reportUnauthorizedAccess]);
 
   // Add / Edit Book Form State
   const [title, setTitle] = useState(editBook?.title ?? "");
@@ -163,6 +236,60 @@ function AdminInner({
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedBookId, setSavedBookId] = useState<string | null>(null);
+
+  // Gallery Form State
+  const [galTitle, setGalTitle] = useState(editGallery?.title ?? "");
+  const [galCreator, setGalCreator] = useState(editGallery?.creator ?? "");
+  const [galMediaType, setGalMediaType] = useState<GalleryMediaType>(
+    editGallery?.mediaType ?? "foto"
+  );
+  const [galEra, setGalEra] = useState<GalleryEra>(
+    editGallery?.era ?? "terbaru"
+  );
+  const [galYearLabel, setGalYearLabel] = useState(
+    editGallery?.yearLabel ?? "2026"
+  );
+  const [galYearNumeric, setGalYearNumeric] = useState(
+    editGallery?.yearNumeric ?? 2026
+  );
+  const [galCategory, setGalCategory] = useState(
+    editGallery?.category ?? GALLERY_CATEGORIES[0]
+  );
+  const [galLocation, setGalLocation] = useState(editGallery?.location ?? "");
+  const [galFormatSpec, setGalFormatSpec] = useState(
+    editGallery?.formatSpec ?? "Fotografi digital • 3000 × 2000 px"
+  );
+  const [galSourceArchive, setGalSourceArchive] = useState(
+    editGallery?.sourceArchive ?? "Koleksi Galeri Kicchiev"
+  );
+  const [galCallNumber, setGalCallNumber] = useState(
+    editGallery?.callNumber ?? ""
+  );
+  const [galRights, setGalRights] = useState(
+    editGallery?.rights ?? "Hak Cipta © 2026 Kicchiev"
+  );
+  const [galDescription, setGalDescription] = useState(
+    editGallery?.description ?? ""
+  );
+  const [galBibNotes, setGalBibNotes] = useState(
+    editGallery?.bibliographicNotes ?? ""
+  );
+  const [galImageSrc, setGalImageSrc] = useState(editGallery?.imageSrc ?? "");
+  const [galMotif, setGalMotif] = useState<GalleryArtworkMotif>(
+    editGallery?.artworkMotif ?? "reading-pavilion"
+  );
+  const [uploadingGalImage, setUploadingGalImage] = useState(false);
+  const [galError, setGalError] = useState<string | null>(null);
+  const [savedGalTitle, setSavedGalTitle] = useState<string | null>(null);
+
+  // Ask Librarian & Reports State
+  const [ticketFilter, setTicketFilter] = useState<
+    "semua" | "menunggu" | "dibalas" | "selesai"
+  >("semua");
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  // Admin Notifications State
+  const [notifFilter, setNotifFilter] = useState<AdminNotifFilter>("semua");
 
   const resolvedAudioPreview = useMediaUrl(audioSrc || undefined);
 
@@ -252,6 +379,58 @@ function AdminInner({
     },
     chapters: [],
   };
+
+  const previewGalleryItem: GalleryItem = {
+    id: editGallery?.id || "preview-gal",
+    title: galTitle.trim() || "Judul Foto / Citra Baru",
+    creator: galCreator.trim() || "Nama Fotografer / Kreator",
+    mediaType: galMediaType,
+    era: galEra,
+    yearLabel: galYearLabel.trim() || String(galYearNumeric),
+    yearNumeric: galYearNumeric || 2026,
+    category: galCategory,
+    location: galLocation.trim() || "Lokasi Arsip",
+    formatSpec: galFormatSpec.trim() || "Citra Digital",
+    sourceArchive: galSourceArchive.trim() || "Koleksi Kicchiev",
+    callNumber: galCallNumber.trim() || "KIC-FOT-2026-000",
+    rights: galRights.trim() || "Koleksi Kicchiev",
+    description:
+      galDescription.trim() || "Deskripsi visual foto, gambar, atau citra diam.",
+    bibliographicNotes:
+      galBibNotes.trim() || "Catatan bibliografi sumber arsip.",
+    imageSrc: galImageSrc.trim() || undefined,
+    artworkMotif: galMotif,
+    palette:
+      galEra === "bersejarah"
+        ? { bg: "#5B4A41", accent: "#AEDDBB", ink: "#F7FBF8" }
+        : { bg: "#385742", accent: "#AEDDBB", ink: "#F7FBF8" },
+    createdAt: editGallery?.createdAt ?? 0,
+  };
+
+  const waitingTicketsCount = librarianTickets.filter(
+    (t) => t.status === "menunggu"
+  ).length;
+
+  const filteredTickets = useMemo(() => {
+    const sorted = [...librarianTickets].sort((a, b) => b.createdAt - a.createdAt);
+    if (ticketFilter === "semua") return sorted;
+    return sorted.filter((t) => t.status === ticketFilter);
+  }, [librarianTickets, ticketFilter]);
+
+  const filteredAdminNotifs = useMemo(() => {
+    const matchCategory = (type: NotificationType, filter: AdminNotifFilter) => {
+      if (filter === "semua") return true;
+      if (filter === "keamanan") return type === "admin_security_alert";
+      if (filter === "pesan")
+        return type === "admin_librarian_question" || type === "admin_user_report";
+      if (filter === "stok") return type === "admin_low_stock";
+      if (filter === "peminjaman")
+        return type === "admin_loan_activity" || type === "admin_loan_overdue";
+      if (filter === "ulasan") return type === "admin_new_review";
+      return true;
+    };
+    return userNotifications.filter((n) => matchCategory(n.type, notifFilter));
+  }, [userNotifications, notifFilter]);
 
   if (!hydrated) {
     return (
@@ -408,10 +587,107 @@ function AdminInner({
     }
   };
 
-  const tabs: { id: AdminTab; label: string; icon: React.ElementType }[] = [
+  const handleGenerateCallNumber = () => {
+    const prefix = galEra === "bersejarah" ? "ARC" : "KIC";
+    const typeCode =
+      galMediaType === "foto" ? "FOT" : galMediaType === "gambar" ? "GMB" : "CTR";
+    const num = Math.floor(100 + Math.random() * 899);
+    setGalCallNumber(`${prefix}-${typeCode}-${galYearNumeric || 2026}-${num}`);
+  };
+
+  const handleGalleryImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingGalImage(true);
+    try {
+      const ref = await saveMediaBlob(
+        `gallery-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        file
+      );
+      setGalImageSrc(ref);
+      pushToast({
+        title: "Foto/Citra galeri diunggah",
+        description: file.name,
+        tone: "mint",
+      });
+    } catch {
+      setGalError("Gagal menyimpan file gambar galeri.");
+    } finally {
+      setUploadingGalImage(false);
+    }
+  };
+
+  const handleSubmitGallery = (e: React.FormEvent) => {
+    e.preventDefault();
+    setGalError(null);
+    setSavedGalTitle(null);
+
+    const payload = {
+      title: galTitle,
+      creator: galCreator,
+      mediaType: galMediaType,
+      era: galEra,
+      yearLabel: galYearLabel,
+      yearNumeric: galYearNumeric,
+      category: galCategory,
+      location: galLocation,
+      formatSpec: galFormatSpec,
+      sourceArchive: galSourceArchive,
+      callNumber: galCallNumber,
+      rights: galRights,
+      description: galDescription,
+      bibliographicNotes: galBibNotes,
+      imageSrc: galImageSrc || undefined,
+      artworkMotif: galMotif,
+    };
+
+    const res = editGallery
+      ? updateGalleryItem(editGallery.id, payload)
+      : addGalleryItem(payload);
+
+    if (!res.ok) {
+      setGalError(res.message);
+      return;
+    }
+
+    setSavedGalTitle(res.item?.title || payload.title);
+    if (editGallery) {
+      router.push("/admin?tab=galeri");
+    } else {
+      setGalTitle("");
+      setGalCreator("");
+      setGalLocation("");
+      setGalCallNumber("");
+      setGalDescription("");
+      setGalBibNotes("");
+      setGalImageSrc("");
+    }
+  };
+
+  const tabs: {
+    id: AdminTab;
+    label: string;
+    icon: React.ElementType;
+    badge?: number;
+  }[] = [
     { id: "ringkasan", label: "Ringkasan Data", icon: BarChart3 },
-    { id: "buku", label: `Tambah & Kelola Buku (${books.length})`, icon: BookPlus },
-    { id: "pengguna", label: `Pengguna & Peminjam (${stats.totalUsers})`, icon: Users },
+    { id: "buku", label: `Kelola Buku (${books.length})`, icon: BookPlus },
+    { id: "galeri", label: `Galeri & Citra (${galleryItems.length})`, icon: Images },
+    {
+      id: "pesan",
+      label: `Pesan & Laporan (${librarianTickets.length})`,
+      icon: MessageCircleQuestion,
+      badge: waitingTicketsCount > 0 ? waitingTicketsCount : undefined,
+    },
+    {
+      id: "notifikasi",
+      label: "Notifikasi Admin",
+      icon: Bell,
+      badge: unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
+    },
+    { id: "pengguna", label: `Pengguna (${stats.totalUsers})`, icon: Users },
   ];
 
   return (
@@ -454,6 +730,11 @@ function AdminInner({
             >
               <Icon className="w-4 h-4" />
               {t.label}
+              {t.badge !== undefined && (
+                <span className="px-2 py-0.5 rounded-full bg-[#A64438] text-white text-[10px] font-mono-code font-bold">
+                  {t.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -1142,6 +1423,680 @@ function AdminInner({
         </div>
       )}
 
+      {/* TAB: GALERI & CITRA DIAM */}
+      {tab === "galeri" && (
+        <div className="space-y-8">
+          <div className="rounded-3xl bg-white border border-[#D7E6DC] p-6 sm:p-8 shadow-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <form onSubmit={handleSubmitGallery} className="lg:col-span-8 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-2xl font-bold text-[#4A3C36]">
+                    {editGallery
+                      ? `Edit Koleksi Galeri: ${editGallery.title}`
+                      : "Tambah Foto, Gambar, atau Citra Diam"}
+                  </h2>
+                  {editGallery && (
+                    <button
+                      type="button"
+                      onClick={() => router.push("/admin?tab=galeri")}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FBECE9] text-[#A64438] text-xs font-bold cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Batal Edit
+                    </button>
+                  )}
+                </div>
+
+                {galError && (
+                  <div className="rounded-xl bg-[#FBECE9] border border-[#E5B5AE] px-4 py-3 text-xs font-semibold text-[#A64438]">
+                    {galError}
+                  </div>
+                )}
+
+                {savedGalTitle && (
+                  <div className="rounded-xl bg-[#AEDDBB]/50 border border-[#84BE96] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#234730]">
+                    <span>“{savedGalTitle}” berhasil masuk Katalog Gallery!</span>
+                    <Link href="/galeri" className="underline hover:opacity-80">
+                      Lihat di Katalog Gallery →
+                    </Link>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Judul Foto / Gambar / Citra Diam *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={galTitle}
+                      onChange={(e) => setGalTitle(e.target.value)}
+                      placeholder="mis. Stasiun Batavia Kota & Trem Listrik 1935"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Pembuat / Fotografer / Seniman *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={galCreator}
+                      onChange={(e) => setGalCreator(e.target.value)}
+                      placeholder="mis. Studio Foto Nusantara"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Nomor Panggil / Kode Bibliografi *
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        value={galCallNumber}
+                        onChange={(e) => setGalCallNumber(e.target.value)}
+                        placeholder="ARC-FOT-1935-001"
+                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] font-mono-code text-sm text-[#4A3C36]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleGenerateCallNumber}
+                        className="px-3 py-2 rounded-xl bg-[#EDF6EF] border border-[#D7E6DC] text-xs font-bold text-[#234730] hover:bg-[#AEDDBB] transition cursor-pointer shrink-0"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Jenis Media Visual *
+                    </label>
+                    <select
+                      value={galMediaType}
+                      onChange={(e) =>
+                        setGalMediaType(e.target.value as GalleryMediaType)
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    >
+                      <option value="foto">Foto</option>
+                      <option value="gambar">Gambar / Ilustrasi</option>
+                      <option value="citra-diam">Citra Diam (Still Image)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Kurun Waktu / Era *
+                    </label>
+                    <select
+                      value={galEra}
+                      onChange={(e) => setGalEra(e.target.value as GalleryEra)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    >
+                      <option value="terbaru">Terbaru (Kontemporer)</option>
+                      <option value="bersejarah">Bersejarah (Arsip Lama)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Kategori Subjek *
+                    </label>
+                    <select
+                      value={galCategory}
+                      onChange={(e) => setGalCategory(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    >
+                      {GALLERY_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-[#4A3C36]">
+                        Label Tahun
+                      </label>
+                      <input
+                        type="text"
+                        value={galYearLabel}
+                        onChange={(e) => setGalYearLabel(e.target.value)}
+                        placeholder="c. 1935 atau 2026"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-[#4A3C36]">
+                        Tahun Angka
+                      </label>
+                      <input
+                        type="number"
+                        min={1500}
+                        max={2035}
+                        value={galYearNumeric}
+                        onChange={(e) => setGalYearNumeric(Number(e.target.value))}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Lokasi Pengambilan / Asal
+                    </label>
+                    <input
+                      type="text"
+                      value={galLocation}
+                      onChange={(e) => setGalLocation(e.target.value)}
+                      placeholder="mis. Kota Tua, Jakarta"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Sumber / Koleksi Arsip
+                    </label>
+                    <input
+                      type="text"
+                      value={galSourceArchive}
+                      onChange={(e) => setGalSourceArchive(e.target.value)}
+                      placeholder="mis. Koleksi Arsip Visual Kicchiev"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Spesifikasi Format & Dimensi
+                    </label>
+                    <input
+                      type="text"
+                      value={galFormatSpec}
+                      onChange={(e) => setGalFormatSpec(e.target.value)}
+                      placeholder="mis. Perak gelatin / PNG 3000x2000 px"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#4A3C36]">
+                      Hak Cipta / Lisensi
+                    </label>
+                    <input
+                      type="text"
+                      value={galRights}
+                      onChange={(e) => setGalRights(e.target.value)}
+                      placeholder="mis. Domain Publik / CC BY-NC 4.0"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#4A3C36]">
+                    Deskripsi Visual *
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={galDescription}
+                    onChange={(e) => setGalDescription(e.target.value)}
+                    placeholder="Jelaskan objek visual, konteks historis atau dokumentasi terbaru..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#4A3C36]">
+                    Catatan Bibliografi & Referensi
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={galBibNotes}
+                    onChange={(e) => setGalBibNotes(e.target.value)}
+                    placeholder="Catatan asal-usul arsip, edisi katalog, atau rujukan pustaka terkait..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-sm text-[#4A3C36]"
+                  />
+                </div>
+
+                {/* Upload image or select archival plate fallback */}
+                <div className="rounded-2xl bg-[#F7FBF8] border border-[#D7E6DC] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm font-bold text-[#4A3C36]">
+                      <ImagePlus className="w-4 h-4 text-[#6B5850]" />
+                      Unggah File Foto / Gambar / Citra Diam
+                    </span>
+                    {galImageSrc && (
+                      <button
+                        type="button"
+                        onClick={() => setGalImageSrc("")}
+                        className="text-xs font-bold text-[#A64438] hover:underline cursor-pointer"
+                      >
+                        Hapus Gambar
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#D7E6DC] text-xs font-bold text-[#6B5850] hover:bg-[#EDF6EF] transition cursor-pointer">
+                      <ImagePlus className="w-4 h-4" />
+                      {uploadingGalImage ? "Mengunggah..." : "Upload File Gambar"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleGalleryImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <input
+                      type="text"
+                      value={galImageSrc.startsWith("idb:") ? "" : galImageSrc}
+                      onChange={(e) => setGalImageSrc(e.target.value)}
+                      placeholder="Atau tempel URL gambar..."
+                      className="px-3 py-2 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                    />
+                  </div>
+
+                  {!galImageSrc && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="text-[11px] font-bold text-[#88766E]">
+                        Motif Pelat Fallback:
+                      </span>
+                      <select
+                        value={galMotif}
+                        onChange={(e) =>
+                          setGalMotif(e.target.value as GalleryArtworkMotif)
+                        }
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                      >
+                        {GALLERY_MOTIFS.map((m) => (
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-sm font-bold hover:bg-[#4A3C36] transition cursor-pointer"
+                  >
+                    <Images className="w-4 h-4 text-[#AEDDBB]" />
+                    {editGallery
+                      ? "Simpan Perubahan Galeri"
+                      : "Terbitkan ke Katalog Gallery"}
+                  </button>
+                </div>
+              </form>
+
+              {/* Live Gallery Card Preview */}
+              <div className="lg:col-span-4 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#88766E]">
+                  Pratinjau Kartu Galeri
+                </p>
+                <div className="rounded-3xl bg-white border border-[#D7E6DC] overflow-hidden shadow-sm">
+                  <div className="aspect-[4/3] w-full">
+                    <GalleryArtwork item={previewGalleryItem} />
+                  </div>
+                  <div className="p-4 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#88766E]">
+                      <span>{previewGalleryItem.category}</span>
+                      <span className="font-mono-code font-bold">
+                        {previewGalleryItem.callNumber}
+                      </span>
+                    </div>
+                    <h3 className="font-display font-bold text-base text-[#4A3C36]">
+                      {previewGalleryItem.title}
+                    </h3>
+                    <p className="text-xs text-[#6B5850] line-clamp-2">
+                      {previewGalleryItem.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Existing Gallery Table */}
+          <div className="rounded-3xl bg-white border border-[#D7E6DC] p-6 space-y-4 overflow-x-auto">
+            <h2 className="font-display text-xl font-bold text-[#4A3C36]">
+              Daftar Koleksi Galeri & Citra Diam ({galleryItems.length})
+            </h2>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#D7E6DC] text-[#88766E]">
+                  <th className="py-2.5 pr-4">Judul & Pembuat</th>
+                  <th className="py-2.5 pr-4">Kode Arsip</th>
+                  <th className="py-2.5 pr-4">Jenis & Era</th>
+                  <th className="py-2.5 pr-4">Lokasi / Tahun</th>
+                  <th className="py-2.5">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#D7E6DC]/60">
+                {galleryItems.map((item) => (
+                  <tr key={item.id}>
+                    <td className="py-3 pr-4">
+                      <p className="font-bold text-[#4A3C36]">{item.title}</p>
+                      <span className="text-[11px] text-[#88766E]">{item.creator}</span>
+                    </td>
+                    <td className="py-3 pr-4 font-mono-code text-[#6B5850]">
+                      {item.callNumber}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#AEDDBB] text-[#234730] font-bold text-[11px] mr-1">
+                        {item.mediaType}
+                      </span>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F7FBF8] border border-[#D7E6DC] text-[#6B5850] font-semibold text-[11px]">
+                        {item.era}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4 text-[#6B5850]">
+                      {item.location} • {item.yearLabel}
+                    </td>
+                    <td className="py-3">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/admin?tab=galeri&editgal=${item.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EDF6EF] border border-[#D7E6DC] text-[#234730] font-bold hover:bg-[#AEDDBB] transition"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => deleteGalleryItem(item.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FBECE9] text-[#A64438] font-bold hover:opacity-90 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Hapus
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: PESAN & LAPORAN (TANYA PUSTAKAWAN) */}
+      {tab === "pesan" && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#4A3C36]">
+                Kotak Masuk Tanya Pustakawan & Laporan Pengguna
+              </h2>
+              <p className="text-xs text-[#88766E]">
+                Balas pertanyaan pembaca atau tindak lanjuti laporan koleksi & keamanan.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["semua", "menunggu", "dibalas", "selesai"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setTicketFilter(st)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border capitalize cursor-pointer ${
+                    ticketFilter === st
+                      ? "bg-[#AEDDBB] border-[#84BE96] text-[#234730]"
+                      : "bg-white border-[#D7E6DC] text-[#6B5850]"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredTickets.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center text-sm text-[#88766E]">
+              Tidak ada pesan atau laporan pada filter ini.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredTickets.map((ticket) => {
+                const isReport =
+                  ticket.category === "Laporan Pengguna" ||
+                  ticket.category === "Keamanan & Akun";
+                return (
+                  <div
+                    key={ticket.id}
+                    className={`rounded-3xl border p-5 sm:p-6 space-y-4 bg-white ${
+                      isReport && ticket.status === "menunggu"
+                        ? "border-[#E5B5AE]"
+                        : "border-[#D7E6DC]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              isReport
+                                ? "bg-[#FBECE9] text-[#A64438]"
+                                : "bg-[#EDF6EF] text-[#234730]"
+                            }`}
+                          >
+                            {ticket.category}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              ticket.status === "menunggu"
+                                ? "bg-[#FDF3E3] text-[#8E5B13]"
+                                : ticket.status === "dibalas"
+                                ? "bg-[#AEDDBB] text-[#234730]"
+                                : "bg-[#F7FBF8] border border-[#D7E6DC] text-[#88766E]"
+                            }`}
+                          >
+                            {ticket.status === "menunggu"
+                              ? "Menunggu Balasan"
+                              : ticket.status === "dibalas"
+                              ? "Sudah Dibalas"
+                              : "Selesai"}
+                          </span>
+                          {ticket.relatedItemTitle && (
+                            <span className="text-[11px] font-semibold text-[#6B5850]">
+                              Terkait: {ticket.relatedItemTitle}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-[#4A3C36]">
+                          {ticket.subject}
+                        </h3>
+                        <p className="text-xs text-[#88766E]">
+                          Dari <strong>{ticket.senderName}</strong> ({ticket.senderEmail}) •{" "}
+                          {formatDateTime(ticket.createdAt)}
+                        </p>
+                      </div>
+
+                      {ticket.status !== "selesai" && (
+                        <button
+                          type="button"
+                          onClick={() => resolveLibrarianTicket(ticket.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#D7E6DC] text-xs font-bold text-[#6B5850] hover:bg-[#EDF6EF] cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Tandai Selesai
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-sm text-[#4A3C36] bg-[#F7FBF8] border border-[#D7E6DC] rounded-2xl p-4 leading-relaxed">
+                      {ticket.message}
+                    </p>
+
+                    {ticket.reply && (
+                      <div className="rounded-2xl bg-[#EDF6EF] border border-[#84BE96] p-4 space-y-1">
+                        <p className="text-xs font-bold text-[#234730]">
+                          Balasan {ticket.reply.adminName} •{" "}
+                          {formatDateTime(ticket.reply.repliedAt)}
+                        </p>
+                        <p className="text-sm text-[#234730]">{ticket.reply.message}</p>
+                      </div>
+                    )}
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const text = replyDrafts[ticket.id] || "";
+                        const res = replyLibrarianTicket(ticket.id, text);
+                        if (res.ok) {
+                          setReplyDrafts((prev) => ({ ...prev, [ticket.id]: "" }));
+                        }
+                      }}
+                      className="flex flex-col sm:flex-row gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={replyDrafts[ticket.id] || ""}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({
+                            ...prev,
+                            [ticket.id]: e.target.value,
+                          }))
+                        }
+                        placeholder={
+                          ticket.reply
+                            ? "Kirim balasan tambahan..."
+                            : "Tulis balasan untuk pengguna..."
+                        }
+                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] border border-[#D7E6DC] text-xs text-[#4A3C36]"
+                      />
+                      <button
+                        type="submit"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] cursor-pointer shrink-0"
+                      >
+                        <Send className="w-3.5 h-3.5 text-[#AEDDBB]" />
+                        Kirim Balasan
+                      </button>
+                    </form>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: NOTIFIKASI ADMIN */}
+      {tab === "notifikasi" && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#4A3C36]">
+                Pusat Notifikasi & Peringatan Keamanan Admin
+              </h2>
+              <p className="text-xs text-[#88766E]">
+                Pantau pertanyaan baru, stok habis, jatuh tempo, ulasan, laporan pengguna, dan login mencurigakan.
+              </p>
+            </div>
+            {unreadNotificationsCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllNotificationsRead}
+                className="px-4 py-2 rounded-full bg-[#AEDDBB] border border-[#84BE96] text-[#234730] text-xs font-bold cursor-pointer"
+              >
+                Tandai Semua Dibaca ({unreadNotificationsCount})
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: "semua", label: "Semua" },
+                { id: "keamanan", label: "Keamanan & Login Mencurigakan" },
+                { id: "pesan", label: "Pertanyaan & Laporan Pengguna" },
+                { id: "stok", label: "Stok Habis & Antrean" },
+                { id: "peminjaman", label: "Peminjaman & Pengembalian" },
+                { id: "ulasan", label: "Ulasan Terbaru" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setNotifFilter(f.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+                  notifFilter === f.id
+                    ? "bg-[#6B5850] border-[#6B5850] text-[#F7FBF8]"
+                    : "bg-white border-[#D7E6DC] text-[#6B5850] hover:bg-[#EDF6EF]"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {filteredAdminNotifs.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-[#D7E6DC] p-10 text-center text-sm text-[#88766E]">
+              Belum ada notifikasi pada kategori ini.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredAdminNotifs.map((n) => (
+                <Link
+                  key={n.id}
+                  href={n.linkUrl || "/admin"}
+                  onClick={() => markNotificationRead(n.id)}
+                  className={`block rounded-2xl border p-4 transition ${
+                    n.read
+                      ? "bg-white border-[#D7E6DC]"
+                      : n.severity === "alert"
+                      ? "bg-[#FBECE9] border-[#E5B5AE]"
+                      : n.severity === "warning"
+                      ? "bg-[#FDF3E3] border-[#E4BA73]"
+                      : "bg-[#AEDDBB]/35 border-[#84BE96]"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      {n.severity === "alert" ? (
+                        <ShieldAlert className="w-4 h-4 text-[#A64438] shrink-0" />
+                      ) : n.severity === "warning" ? (
+                        <AlertTriangle className="w-4 h-4 text-[#C98A2E] shrink-0" />
+                      ) : (
+                        <Bell className="w-4 h-4 text-[#234730] shrink-0" />
+                      )}
+                      <span className="font-display font-bold text-sm text-[#4A3C36]">
+                        {n.bookTitle}
+                      </span>
+                      {!n.read && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#6B5850] text-[#AEDDBB] text-[10px] font-bold">
+                          Baru
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-[#88766E]">
+                      {formatDateTime(n.createdAt)}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#6B5850] mt-1">
+                    {n.message}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* TAB 3: USERS & QUEUES DATA */}
       {tab === "pengguna" && (
         <div className="space-y-6">
@@ -1240,23 +2195,32 @@ function AdminInner({
 
 function AdminContent() {
   const searchParams = useSearchParams();
-  const { getBookById } = useLibrary();
+  const { getBookById, getGalleryItemById } = useLibrary();
 
   const tabParam = searchParams.get("tab") as AdminTab | null;
   const editId = searchParams.get("edit") || "";
+  const editGalId = searchParams.get("editgal") || "";
   const editBook = editId ? getBookById(editId) : undefined;
+  const editGallery = editGalId ? getGalleryItemById(editGalId) : undefined;
   const initialTab: AdminTab =
     editBook || tabParam === "buku"
       ? "buku"
+      : editGallery || tabParam === "galeri"
+      ? "galeri"
+      : tabParam === "pesan"
+      ? "pesan"
+      : tabParam === "notifikasi"
+      ? "notifikasi"
       : tabParam === "pengguna"
       ? "pengguna"
       : "ringkasan";
 
   return (
     <AdminInner
-      key={`${initialTab}-${editBook?.id ?? "new"}`}
+      key={`${initialTab}-${editBook?.id ?? "new"}-${editGallery?.id ?? "newgal"}`}
       initialTab={initialTab}
       editBook={editBook}
+      editGallery={editGallery}
     />
   );
 }

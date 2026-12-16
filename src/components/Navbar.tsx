@@ -8,6 +8,7 @@ import {
   BookMarked,
   BookOpen,
   Compass,
+  Images,
   LogIn,
   LogOut,
   Menu,
@@ -16,11 +17,18 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useLibrary } from "@/context/LibraryContext";
 import { formatShortDate } from "@/lib/format";
 import { searchBooksGeneral } from "@/lib/library-engine";
 
-export function Navbar() {
+export function Navbar({
+  sidebarOpen = true,
+  onToggleSidebar,
+}: {
+  sidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const {
@@ -75,6 +83,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/", label: "Beranda", icon: BookOpen },
     { href: "/katalog", label: "Katalog", icon: Compass },
+    { href: "/galeri", label: "Galeri", icon: Images },
     ...(isAdmin
       ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
       : [{ href: "/rak-saya", label: "Rak Saya", icon: BookMarked }]),
@@ -84,19 +93,30 @@ export function Navbar() {
     <header className="sticky top-0 z-40 bg-[#F7FBF8]/95 backdrop-blur-md border-b border-[#D7E6DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-16 flex items-center justify-between gap-3">
-          {/* Brand: Kicchiev */}
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 shrink-0 group"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#6B5850] text-[#AEDDBB] flex items-center justify-center shadow-xs group-hover:bg-[#4A3C36] transition">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <span className="font-display font-bold text-xl text-[#4A3C36] tracking-tight">
-              Kicchiev
-            </span>
-          </Link>
+          {/* Sidebar Toggle + Brand: Kicchiev */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {onToggleSidebar && (
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className="p-1 text-[#6B5850] hover:text-[#4A3C36] transition cursor-pointer"
+                title={sidebarOpen ? "Tutup Sidebar" : "Buka Sidebar"}
+                aria-label={sidebarOpen ? "Tutup Sidebar" : "Buka Sidebar"}
+              >
+                <Menu className="w-6 h-6" />
+              </button>
+            )}
+            <Link
+              href="/"
+              className="flex items-center gap-2 shrink-0 group"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <BrandLogo className="w-7 h-7 text-[#6B5850] group-hover:text-[#4A3C36] transition" />
+              <span className="font-display font-bold text-xl text-[#4A3C36] tracking-tight">
+                Kicchiev
+              </span>
+            </Link>
+          </div>
 
           {/* Desktop General Search */}
           <div
@@ -242,20 +262,30 @@ export function Navbar() {
                             Belum ada notifikasi.
                           </p>
                         ) : (
-                          userNotifications.slice(0, 6).map((n) => (
+                          userNotifications.slice(0, 7).map((n) => (
                             <Link
                               key={n.id}
-                              href={`/buku/${n.bookId}`}
+                              href={n.linkUrl || `/buku/${n.bookId}`}
                               onClick={() => {
                                 markNotificationRead(n.id);
                                 setNotifOpen(false);
                               }}
                               className={`block px-4 py-3 hover:bg-[#EDF6EF] transition ${
-                                !n.read ? "bg-[#AEDDBB]/25" : ""
+                                !n.read
+                                  ? n.severity === "alert"
+                                    ? "bg-[#FBECE9]/75"
+                                    : "bg-[#AEDDBB]/25"
+                                  : ""
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-[#4A3C36] truncate">
+                                <span
+                                  className={`text-xs font-bold truncate ${
+                                    n.severity === "alert"
+                                      ? "text-[#A64438]"
+                                      : "text-[#4A3C36]"
+                                  }`}
+                                >
                                   {n.bookTitle}
                                 </span>
                                 <span className="text-[10px] text-[#88766E] shrink-0">
@@ -270,11 +300,11 @@ export function Navbar() {
                         )}
                       </div>
                       <Link
-                        href="/rak-saya?tab=notifikasi"
+                        href={isAdmin ? "/admin?tab=notifikasi" : "/rak-saya?tab=notifikasi"}
                         onClick={() => setNotifOpen(false)}
                         className="block text-center py-2.5 text-xs font-bold text-[#6B5850] bg-[#F7FBF8] border-t border-[#D7E6DC] hover:bg-[#AEDDBB]/40 transition"
                       >
-                        Lihat di Rak Saya →
+                        {isAdmin ? "Lihat di Notifikasi Admin →" : "Lihat di Rak Saya →"}
                       </Link>
                     </div>
                   )}

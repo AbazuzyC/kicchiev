@@ -6,10 +6,12 @@ import { useSearchParams } from "next/navigation";
 import {
   Filter,
   Headphones,
+  Images,
   RotateCcw,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
+import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { useLibrary } from "@/context/LibraryContext";
 import { searchBooksGeneral } from "@/lib/library-engine";
@@ -119,8 +121,17 @@ function KatalogInner({
           </p>
         </div>
 
-        <div className="text-xs font-semibold text-[#234730] bg-[#AEDDBB]/55 border border-[#84BE96] px-4 py-2 rounded-full self-start sm:self-auto">
-          <strong>{filteredBooks.length}</strong> dari {books.length} buku
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="text-xs font-semibold text-[#234730] bg-[#AEDDBB]/55 border border-[#84BE96] px-4 py-2 rounded-full">
+            <strong>{filteredBooks.length}</strong> dari {books.length} buku
+          </div>
+          <Link
+            href="/galeri"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] transition"
+          >
+            <Images className="w-3.5 h-3.5 text-[#AEDDBB]" />
+            Lihat Katalog Galeri →
+          </Link>
         </div>
       </div>
 

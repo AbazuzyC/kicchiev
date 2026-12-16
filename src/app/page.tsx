@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Headphones, Search } from "lucide-react";
+import { ArrowRight, Headphones, Images, Map as MapIcon, MessageCircleQuestion, Search } from "lucide-react";
 import { BookCard } from "@/components/BookCard";
 import { ReviewDetailModal } from "@/components/ReviewDetailModal";
 import { StarDisplay } from "@/components/StarRating";
@@ -102,6 +102,31 @@ export default function HomePage() {
                 {cat}
               </Link>
             ))}
+          </div>
+
+          {/* New feature quick entry pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <Link
+              href="/galeri"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#D7E6DC] text-xs font-bold text-[#4A3C36] hover:border-[#6B5850] hover:bg-[#EDF6EF] transition shadow-xs"
+            >
+              <Images className="w-3.5 h-3.5 text-[#6B5850]" />
+              Katalog Galeri Foto & Citra
+            </Link>
+            <Link
+              href="/peta-3d"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#D7E6DC] text-xs font-bold text-[#4A3C36] hover:border-[#6B5850] hover:bg-[#EDF6EF] transition shadow-xs"
+            >
+              <MapIcon className="w-3.5 h-3.5 text-[#385742]" />
+              Jelajah Perpustakaan 3D
+            </Link>
+            <Link
+              href="/tanya-pustakawan"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B5850] text-[#F7FBF8] text-xs font-bold hover:bg-[#4A3C36] transition shadow-xs"
+            >
+              <MessageCircleQuestion className="w-3.5 h-3.5 text-[#AEDDBB]" />
+              Tanya Pustakawan
+            </Link>
           </div>
         </div>
       </section>

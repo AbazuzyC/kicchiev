@@ -3,8 +3,7 @@ import type { Metadata } from "next";
 import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { LibraryProvider } from "@/context/LibraryContext";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { AppShell } from "@/components/AppShell";
 import { ToastContainer } from "@/components/ToastContainer";
 
 const fraunces = Fraunces({
@@ -45,13 +44,13 @@ export default function RootLayout({
         <LibraryProvider>
           <Suspense
             fallback={
-              <header className="h-16 bg-[#F7FBF8] border-b border-[#D7E6DC]" />
+              <div className="min-h-screen bg-[#F7FBF8] flex flex-col">
+                <header className="h-16 bg-[#F7FBF8] border-b border-[#D7E6DC]" />
+              </div>
             }
           >
-            <Navbar />
+            <AppShell>{children}</AppShell>
           </Suspense>
-          <main className="flex-1">{children}</main>
-          <Footer />
           <ToastContainer />
         </LibraryProvider>
       </body>

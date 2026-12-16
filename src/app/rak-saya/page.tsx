@@ -482,18 +482,27 @@ function RakSayaInner({ initialTab }: { initialTab: ShelfTab }) {
               {userNotifications.map((notif) => (
                 <Link
                   key={notif.id}
-                  href={`/buku/${notif.bookId}`}
+                  href={notif.linkUrl || `/buku/${notif.bookId}`}
                   onClick={() => markNotificationRead(notif.id)}
                   className={`block rounded-2xl border p-4 transition ${
                     notif.read
                       ? "bg-white border-[#D7E6DC]"
+                      : notif.severity === "warning"
+                      ? "bg-[#FDF3E3] border-[#E4BA73]"
                       : "bg-[#AEDDBB]/35 border-[#84BE96]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display font-bold text-sm text-[#4A3C36]">
-                      {notif.bookTitle}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-display font-bold text-sm text-[#4A3C36]">
+                        {notif.bookTitle}
+                      </span>
+                      {!notif.read && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#6B5850] text-[#AEDDBB] text-[10px] font-bold">
+                          Baru
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[11px] text-[#88766E]">
                       {formatDateTime(notif.createdAt)}
                     </span>

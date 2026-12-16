@@ -1,4 +1,9 @@
 import booksJson from "@/data/books-catalog.json";
+import {
+  createSeedAdminNotifications,
+  createSeedGalleryItems,
+  createSeedLibrarianTickets,
+} from "@/data/gallery-seed";
 import { LOAN_DURATION_MS, RATING_META } from "@/lib/format";
 import type {
   Book,
@@ -18,8 +23,9 @@ export const CATEGORIES: string[] = [
   ...Array.from(new Set(BOOKS_CATALOG.map((book) => book.category))),
 ];
 
-export const STATE_VERSION = 2;
-export const STORAGE_KEY = "kicchiev_library_v2";
+export const STATE_VERSION = 3;
+export const STORAGE_KEY = "kicchiev_library_v3";
+export const LEGACY_STORAGE_KEY_V2 = "kicchiev_library_v2";
 
 // Fixed reference timestamp so seed creation is deterministic across SSR & client hydration
 export const SEED_BASE_TIME = 1797318000000; // ~2026-12-15
@@ -722,6 +728,12 @@ export function createInitialLibraryState(now: number = BASE_TIME): LibraryState
     loans: createSeedLoans(now),
     queues: createSeedQueues(now),
     reviews: createSeedReviews(now),
-    notifications: createSeedNotifications(now),
+    notifications: [
+      ...createSeedAdminNotifications(now),
+      ...createSeedNotifications(now),
+    ],
+    galleryItems: createSeedGalleryItems(now),
+    librarianTickets: createSeedLibrarianTickets(now),
+    failedLoginAttempts: {},
   };
 }

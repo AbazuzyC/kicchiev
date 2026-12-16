@@ -133,7 +133,20 @@ export type NotificationType =
   | "queue_acc"
   | "loan_expired"
   | "loan_started"
+  | "return_reminder"
+  | "book_returned"
+  | "queue_joined"
+  | "librarian_reply"
+  | "admin_librarian_question"
+  | "admin_low_stock"
+  | "admin_loan_activity"
+  | "admin_loan_overdue"
+  | "admin_new_review"
+  | "admin_user_report"
+  | "admin_security_alert"
   | "info";
+
+export type NotificationSeverity = "info" | "warning" | "alert";
 
 export interface NotificationItem {
   id: string;
@@ -144,6 +157,107 @@ export interface NotificationItem {
   message: string;
   createdAt: number;
   read: boolean;
+  linkUrl?: string;
+  severity?: NotificationSeverity;
+  metaKey?: string;
+}
+
+export type GalleryMediaType = "foto" | "gambar" | "citra-diam";
+export type GalleryEra = "bersejarah" | "terbaru";
+export type GalleryArtworkMotif =
+  | "batavia-harbor"
+  | "botanical-plate"
+  | "archipelago-map"
+  | "observatory-dome"
+  | "reading-pavilion"
+  | "spice-vessel";
+
+export interface GalleryItem {
+  id: string;
+  title: string;
+  creator: string;
+  mediaType: GalleryMediaType;
+  era: GalleryEra;
+  yearLabel: string;
+  yearNumeric: number;
+  category: string;
+  location: string;
+  formatSpec: string;
+  sourceArchive: string;
+  callNumber: string;
+  rights: string;
+  description: string;
+  bibliographicNotes: string;
+  imageSrc?: string;
+  artworkMotif?: GalleryArtworkMotif;
+  palette?: {
+    bg: string;
+    accent: string;
+    ink: string;
+  };
+  createdAt: number;
+}
+
+export interface NewGalleryInput {
+  title: string;
+  creator: string;
+  mediaType: GalleryMediaType;
+  era: GalleryEra;
+  yearLabel: string;
+  yearNumeric: number;
+  category: string;
+  location: string;
+  formatSpec: string;
+  sourceArchive: string;
+  callNumber: string;
+  rights: string;
+  description: string;
+  bibliographicNotes: string;
+  imageSrc?: string;
+  artworkMotif?: GalleryArtworkMotif;
+}
+
+export type LibrarianTicketCategory =
+  | "Referensi Koleksi"
+  | "Peminjaman & Antrean"
+  | "Galeri & Arsip"
+  | "Laporan Pengguna"
+  | "Keamanan & Akun";
+
+export type LibrarianTicketStatus = "menunggu" | "dibalas" | "selesai";
+
+export interface LibrarianTicketReply {
+  adminName: string;
+  message: string;
+  repliedAt: number;
+}
+
+export interface LibrarianTicket {
+  id: string;
+  userId: string | null;
+  senderName: string;
+  senderEmail: string;
+  category: LibrarianTicketCategory;
+  subject: string;
+  message: string;
+  relatedItemTitle?: string;
+  status: LibrarianTicketStatus;
+  createdAt: number;
+  reply?: LibrarianTicketReply;
+}
+
+export interface NewLibrarianTicketInput {
+  senderName: string;
+  senderEmail: string;
+  category: LibrarianTicketCategory;
+  subject: string;
+  message: string;
+  relatedItemTitle?: string;
+}
+
+export interface FailedLoginRecord {
+  count: number;
+  lastAttemptAt: number;
 }
 
 export interface LibraryState {
@@ -155,6 +269,9 @@ export interface LibraryState {
   queues: QueueEntry[];
   reviews: Review[];
   notifications: NotificationItem[];
+  galleryItems: GalleryItem[];
+  librarianTickets: LibrarianTicket[];
+  failedLoginAttempts: Record<string, FailedLoginRecord>;
 }
 
 export interface BookAvailability {

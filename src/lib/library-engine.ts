@@ -1,9 +1,10 @@
 import { SEED_BASE_TIME } from "@/data/seed";
-import { LOAN_DURATION_MS } from "@/lib/format";
+import { LOAN_DURATION_MS, formatRemainingTime } from "@/lib/format";
 import type {
   Book,
   BookAvailability,
   BookRatingStats,
+  GalleryItem,
   LibraryState,
   Loan,
   NotificationItem,
@@ -11,6 +12,9 @@ import type {
   Review,
   UserBookStatus,
 } from "@/types/library";
+
+export const ADMIN_USER_ID = "user-admin";
+const RETURN_REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -46,26 +50,77 @@ export function reconcileState(
   let changed = false;
   const addedNotifications: NotificationItem[] = [];
   const promotedForCurrentUser: NotificationItem[] = [];
+  const existingMetaKeys = new Set(
+    state.notifications.map((n) => n.metaKey).filter(Boolean) as string[]
+  );
 
   const nextLoans: Loan[] = state.loans.map((loan) => {
     if (loan.status === "active" && now >= loan.expiresAt) {
       changed = true;
       const book = getBookFromList(state.books, loan.bookId);
+      const bookTitle = book?.title || loan.bookId;
+      const borrowerName =
+        state.users.find((u) => u.id === loan.userId)?.name || "Pembaca";
       addedNotifications.push({
         id: makeId("notif-exp"),
         userId: loan.userId,
         type: "loan_expired",
         bookId: loan.bookId,
-        bookTitle: book?.title || loan.bookId,
+        bookTitle,
         message:
-          "Masa pinjam 7 hari (1 minggu) telah berakhir. Akses PDF & Audiobook ditutup otomatis.",
+          "Masa pinjam 7 hari (1 minggu) telah berakhir. Akses PDF & Audiobook ditutup otomatis dan buku dikembalikan ke rak.",
         createdAt: now,
         read: false,
+        linkUrl: `/buku/${loan.bookId}`,
+        severity: "warning",
+      });
+      addedNotifications.push({
+        id: makeId("notif-adm-exp"),
+        userId: ADMIN_USER_ID,
+        type: "admin_loan_overdue",
+        bookId: loan.bookId,
+        bookTitle: `Batas Pinjam Berakhir • ${bookTitle}`,
+        message: `Masa pinjam ${borrowerName} (Copy #${loan.copyNumber}) telah habis dan eksemplar dilepas otomatis.`,
+        createdAt: now,
+        read: false,
+        linkUrl: "/admin?tab=ringkasan",
+        severity: "info",
       });
       return { ...loan, status: "expired" as const };
     }
     return loan;
   });
+
+  // Return reminder notifications for loans within 24 hours of expiry
+  for (const loan of nextLoans) {
+    if (loan.status !== "active") continue;
+    const remaining = loan.expiresAt - now;
+    if (remaining > 0 && remaining <= RETURN_REMINDER_WINDOW_MS) {
+      const userKey = `reminder:${loan.id}`;
+      const book = getBookFromList(state.books, loan.bookId);
+      const bookTitle = book?.title || loan.bookId;
+      if (!existingMetaKeys.has(userKey)) {
+        existingMetaKeys.add(userKey);
+        changed = true;
+        addedNotifications.push({
+          id: makeId("notif-rem"),
+          userId: loan.userId,
+          type: "return_reminder",
+          bookId: loan.bookId,
+          bookTitle,
+          message: `Pengingat pengembalian: sisa waktu pinjam ${formatRemainingTime(
+            loan.expiresAt,
+            now
+          )} (Copy #${loan.copyNumber}).`,
+          createdAt: now,
+          read: false,
+          linkUrl: "/rak-saya",
+          severity: "warning",
+          metaKey: userKey,
+        });
+      }
+    }
+  }
 
   const removedQueueIds = new Set<string>();
 
@@ -117,8 +172,26 @@ export function reconcileState(
         } selama 7 hari.`,
         createdAt: now,
         read: false,
+        linkUrl: `/baca/${book.id}`,
+        severity: "info",
       };
       addedNotifications.push(notif);
+
+      const borrowerName =
+        state.users.find((u) => u.id === entry.userId)?.name || "Pembaca";
+      addedNotifications.push({
+        id: makeId("notif-adm-acc"),
+        userId: ADMIN_USER_ID,
+        type: "admin_loan_activity",
+        bookId: book.id,
+        bookTitle: `Antrean Promosi Otomatis • ${book.title}`,
+        message: `${borrowerName} otomatis mendapat Copy #${copyNumber} dari daftar antrean.`,
+        createdAt: now,
+        read: false,
+        linkUrl: "/admin?tab=ringkasan",
+        severity: "info",
+      });
+
       if (state.currentUserId && entry.userId === state.currentUserId) {
         promotedForCurrentUser.push(notif);
       }
@@ -130,7 +203,7 @@ export function reconcileState(
   }
 
   const nextQueues = state.queues.filter((q) => !removedQueueIds.has(q.id));
-  const nextNotifications = [...addedNotifications, ...state.notifications].slice(0, 80);
+  const nextNotifications = [...addedNotifications, ...state.notifications].slice(0, 120);
 
   return {
     changed: true,
@@ -265,6 +338,35 @@ export function searchBooksGeneral(books: Book[], query: string): Book[] {
       book.synopsis,
       book.hasAudiobook ? "audiobook audio" : "",
       book.audiobook?.narrator || "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return terms.every((term) => haystack.includes(term));
+  });
+}
+
+export function searchGalleryItems(
+  items: GalleryItem[],
+  query: string
+): GalleryItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+  const terms = q.split(/\s+/).filter(Boolean);
+
+  return items.filter((item) => {
+    const haystack = [
+      item.title,
+      item.creator,
+      item.mediaType,
+      item.era,
+      item.yearLabel,
+      item.category,
+      item.location,
+      item.sourceArchive,
+      item.callNumber,
+      item.description,
+      item.bibliographicNotes,
     ]
       .join(" ")
       .toLowerCase();

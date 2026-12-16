@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useLibrary } from "@/context/LibraryContext";
 
 export function Footer() {
@@ -11,10 +11,8 @@ export function Footer() {
   return (
     <footer className="mt-16 bg-[#6B5850] text-[#F7FBF8] border-t border-[#4A3C36]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#AEDDBB] text-[#234730] flex items-center justify-center">
-            <BookOpen className="w-4 h-4" />
-          </div>
+        <div className="flex items-center gap-2">
+          <BrandLogo className="w-6 h-6 text-[#AEDDBB]" />
           <span className="font-display font-bold text-lg">Kicchiev</span>
           <span className="text-xs text-[#F7FBF8]/70 hidden sm:inline">
             • Perpustakaan Digital
@@ -27,6 +25,15 @@ export function Footer() {
           </Link>
           <Link href="/katalog" className="hover:text-[#AEDDBB] transition">
             Katalog
+          </Link>
+          <Link href="/galeri" className="hover:text-[#AEDDBB] transition">
+            Galeri
+          </Link>
+          <Link href="/peta-3d" className="hover:text-[#AEDDBB] transition">
+            Jalan-Jalan
+          </Link>
+          <Link href="/tanya-pustakawan" className="hover:text-[#AEDDBB] transition">
+            Tanya Pustakawan
           </Link>
           {isAdmin ? (
             <Link href="/admin" className="hover:text-[#AEDDBB] transition">

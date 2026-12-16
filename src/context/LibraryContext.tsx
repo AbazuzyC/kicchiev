@@ -10,14 +10,21 @@ import React, {
   useState,
 } from "react";
 import {
+  LEGACY_STORAGE_KEY_V2,
   SEED_BASE_TIME,
   STATE_VERSION,
   STORAGE_KEY,
   createInitialLibraryState,
 } from "@/data/seed";
+import {
+  createSeedAdminNotifications,
+  createSeedGalleryItems,
+  createSeedLibrarianTickets,
+} from "@/data/gallery-seed";
 import { deleteMediaBlob } from "@/lib/media-store";
 import { LOAN_DURATION_MS, RATING_META, getInitials } from "@/lib/format";
 import {
+  ADMIN_USER_ID,
   computeBookAvailability,
   computeBookRatingStats,
   computeUserBookStatus,
@@ -31,8 +38,12 @@ import type {
   Book,
   BookAvailability,
   BookRatingStats,
+  GalleryItem,
+  LibrarianTicket,
   LibraryState,
   NewBookInput,
+  NewGalleryInput,
+  NewLibrarianTicketInput,
   NotificationItem,
   RatingValue,
   Review,
@@ -66,18 +77,33 @@ interface SubmitReviewPayload {
   comment: string;
 }
 
+interface AddGalleryResult {
+  ok: boolean;
+  message: string;
+  item?: GalleryItem;
+}
+
+interface SubmitTicketResult {
+  ok: boolean;
+  message: string;
+  ticket?: LibrarianTicket;
+}
+
 interface LibraryContextValue {
   hydrated: boolean;
   state: LibraryState;
   books: Book[];
+  galleryItems: GalleryItem[];
+  librarianTickets: LibrarianTicket[];
   categories: string[];
+  galleryCategories: string[];
   currentUser: UserAccount | null;
   isAdmin: boolean;
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
   pushToast: (toast: Omit<ToastMessage, "id">) => void;
 
-  // Auth
+  // Auth & Security
   login: (identifier: string, password: string) => AuthResult;
   register: (payload: {
     name: string;
@@ -86,12 +112,23 @@ interface LibraryContextValue {
     password: string;
   }) => AuthResult;
   logout: () => void;
+  reportUnauthorizedAccess: (path: string) => void;
 
   // Admin Book Management
   addBook: (input: NewBookInput) => AddBookResult;
   updateBook: (bookId: string, input: NewBookInput) => AddBookResult;
   deleteBook: (bookId: string) => ActionResult;
   adminReleaseLoan: (loanId: string) => ActionResult;
+
+  // Gallery Management
+  addGalleryItem: (input: NewGalleryInput) => AddGalleryResult;
+  updateGalleryItem: (itemId: string, input: NewGalleryInput) => AddGalleryResult;
+  deleteGalleryItem: (itemId: string) => ActionResult;
+
+  // Ask Librarian & Reports
+  submitLibrarianTicket: (input: NewLibrarianTicketInput) => SubmitTicketResult;
+  replyLibrarianTicket: (ticketId: string, replyMessage: string) => ActionResult;
+  resolveLibrarianTicket: (ticketId: string) => ActionResult;
 
   // Borrowing & Queue
   borrowBook: (bookId: string) => ActionResult;
@@ -115,6 +152,7 @@ interface LibraryContextValue {
 
   // Selectors
   getBookById: (bookId: string) => Book | undefined;
+  getGalleryItemById: (itemId: string) => GalleryItem | undefined;
   getBookAvailability: (bookId: string) => BookAvailability;
   getBookRatingStats: (bookId: string) => BookRatingStats;
   getUserBookStatus: (bookId: string) => UserBookStatus;
@@ -190,6 +228,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       let loaded: LibraryState | null = null;
+      const now = Date.now();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -200,14 +239,41 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             Array.isArray(parsed.users) &&
             Array.isArray(parsed.books)
           ) {
-            loaded = parsed;
+            loaded = {
+              ...parsed,
+              galleryItems: Array.isArray(parsed.galleryItems)
+                ? parsed.galleryItems
+                : createSeedGalleryItems(now),
+              librarianTickets: Array.isArray(parsed.librarianTickets)
+                ? parsed.librarianTickets
+                : createSeedLibrarianTickets(now),
+              failedLoginAttempts: parsed.failedLoginAttempts ?? {},
+            };
+          }
+        } else {
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY_V2);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw) as Partial<LibraryState>;
+            if (legacy && Array.isArray(legacy.users) && Array.isArray(legacy.books)) {
+              loaded = {
+                ...createInitialLibraryState(now),
+                ...legacy,
+                version: STATE_VERSION,
+                galleryItems: createSeedGalleryItems(now),
+                librarianTickets: createSeedLibrarianTickets(now),
+                notifications: [
+                  ...createSeedAdminNotifications(now),
+                  ...(Array.isArray(legacy.notifications) ? legacy.notifications : []),
+                ].slice(0, 120),
+                failedLoginAttempts: {},
+              };
+            }
           }
         }
       } catch {
         loaded = null;
       }
 
-      const now = Date.now();
       setClockNow(now);
       const base = loaded ?? createInitialLibraryState(now);
       const { state: reconciled, promotedForCurrentUser } = reconcileState(base, now);
@@ -286,44 +352,158 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [state.books]
   );
 
+  const galleryCategories = useMemo(
+    () => [
+      "Semua",
+      ...Array.from(new Set(state.galleryItems.map((g) => g.category))),
+    ],
+    [state.galleryItems]
+  );
+
   const getBookById = useCallback(
     (bookId: string): Book | undefined => getBookFromList(state.books, bookId),
     [state.books]
   );
 
-  // --- AUTH ---
+  const getGalleryItemById = useCallback(
+    (itemId: string): GalleryItem | undefined =>
+      state.galleryItems.find((g) => g.id === itemId),
+    [state.galleryItems]
+  );
+
+  // --- AUTH & SECURITY ---
   const login = useCallback(
     (identifier: string, password: string): AuthResult => {
       const cleanId = identifier.trim().toLowerCase();
+      const now = Date.now();
       const user = state.users.find(
         (u) =>
           u.email.toLowerCase() === cleanId || u.username.toLowerCase() === cleanId
       );
+
+      const recordFailedAttempt = (reason: string) => {
+        const prevRec = state.failedLoginAttempts?.[cleanId];
+        const withinWindow = prevRec && now - prevRec.lastAttemptAt < 30 * 60 * 1000;
+        const nextCount = withinWindow ? prevRec.count + 1 : 1;
+        const isAdminTarget = user?.role === "admin" || cleanId.includes("admin");
+        const shouldAlertAdmin = nextCount >= 3 || isAdminTarget;
+
+        commitState((prev) => {
+          const addedNotif: NotificationItem[] = shouldAlertAdmin
+            ? [
+                {
+                  id: makeId("notif-sec"),
+                  userId: ADMIN_USER_ID,
+                  type: "admin_security_alert",
+                  bookId: "security-login",
+                  bookTitle: isAdminTarget
+                    ? "Peringatan Keamanan • Percobaan Login Admin"
+                    : "Login Mencurigakan Terdeteksi",
+                  message: `Terdeteksi ${nextCount}x percobaan masuk gagal untuk identitas "${
+                    cleanId || "(kosong)"
+                  }" (${reason}).`,
+                  createdAt: now,
+                  read: false,
+                  linkUrl: "/admin?tab=notifikasi",
+                  severity: "alert",
+                },
+              ]
+            : [];
+          return {
+            ...prev,
+            failedLoginAttempts: {
+              ...(prev.failedLoginAttempts || {}),
+              [cleanId || "unknown"]: { count: nextCount, lastAttemptAt: now },
+            },
+            notifications: [...addedNotif, ...prev.notifications].slice(0, 120),
+          };
+        });
+      };
+
       if (!user) {
+        recordFailedAttempt("akun tidak terdaftar");
         return {
           ok: false,
           error: "Akun tidak ditemukan. Periksa email atau username Anda.",
         };
       }
       if (user.password !== password) {
+        recordFailedAttempt("kata sandi salah");
         return { ok: false, error: "Kata sandi salah. Silakan coba lagi." };
       }
 
-      commitState((prev) => ({
-        ...prev,
-        currentUserId: user.id,
-      }));
+      const prevFailures = state.failedLoginAttempts?.[cleanId]?.count ?? 0;
+
+      commitState((prev) => {
+        const nextAttempts = { ...(prev.failedLoginAttempts || {}) };
+        delete nextAttempts[cleanId];
+        const secNotifs: NotificationItem[] =
+          prevFailures >= 2
+            ? [
+                {
+                  id: makeId("notif-sec-ok"),
+                  userId: ADMIN_USER_ID,
+                  type: "admin_security_alert",
+                  bookId: "security-login-recover",
+                  bookTitle: `Aktivitas Login • ${user.name}`,
+                  message: `Akun ${user.username} berhasil masuk setelah ${prevFailures}x gagal login sebelumnya. Harap pantau bila mencurigakan.`,
+                  createdAt: now,
+                  read: false,
+                  linkUrl: "/admin?tab=notifikasi",
+                  severity: "warning",
+                },
+              ]
+            : [];
+        return {
+          ...prev,
+          currentUserId: user.id,
+          failedLoginAttempts: nextAttempts,
+          notifications: [...secNotifs, ...prev.notifications].slice(0, 120),
+        };
+      });
       pushToast({
         title: `Selamat datang, ${user.name}`,
         description:
           user.role === "admin"
             ? "Akses Dashboard Admin Kicchiev aktif."
-            : "Anda siap meminjam koleksi, membaca PDF, dan mendengar Audiobook.",
+            : "Anda siap meminjam koleksi, membaca PDF, dan menjelajahi Galeri & Peta 3D.",
         tone: "mint",
       });
       return { ok: true, role: user.role };
     },
-    [state.users, commitState, pushToast]
+    [state.users, state.failedLoginAttempts, commitState, pushToast]
+  );
+
+  const reportUnauthorizedAccess = useCallback(
+    (path: string) => {
+      const now = Date.now();
+      const actor = currentUser ? `${currentUser.name} (@${currentUser.username})` : "Pengunjung Anonim";
+      commitState((prev) => {
+        const metaKey = `unauth:${currentUser?.id || "anon"}:${path}`;
+        const alreadyRecent = prev.notifications.some(
+          (n) => n.metaKey === metaKey && now - n.createdAt < 5 * 60 * 1000
+        );
+        if (alreadyRecent) return prev;
+        const notif: NotificationItem = {
+          id: makeId("notif-unauth"),
+          userId: ADMIN_USER_ID,
+          type: "admin_security_alert",
+          bookId: "security-access",
+          bookTitle: "Peringatan Akses Ilegal ke Panel Admin",
+          message: `${actor} mencoba membuka halaman terproteksi (${path}) tanpa otorisasi Admin.`,
+          createdAt: now,
+          read: false,
+          linkUrl: "/admin?tab=notifikasi",
+          severity: "alert",
+          metaKey,
+        };
+        return {
+          ...prev,
+          notifications: [notif, ...prev.notifications].slice(0, 120),
+        };
+      });
+    },
+    [currentUser, commitState]
   );
 
   const register = useCallback(
@@ -668,6 +848,318 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [isAdmin, state.books, commitState, pushToast]
   );
 
+  // --- ADMIN GALLERY MANAGEMENT ---
+  const addGalleryItem = useCallback(
+    (input: NewGalleryInput): AddGalleryResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat menambah koleksi galeri." };
+      }
+      const title = input.title.trim();
+      const creator = input.creator.trim();
+      const category = input.category.trim();
+      const location = input.location.trim();
+      const callNumber = input.callNumber.trim();
+      const description = input.description.trim();
+
+      if (!title || !creator || !category || !callNumber || !description) {
+        return {
+          ok: false,
+          message: "Lengkapi judul, pembuat, kategori, nomor panggil, dan deskripsi.",
+        };
+      }
+
+      let id = `gal-${slugifyTitle(title)}`;
+      if (state.galleryItems.some((g) => g.id === id)) {
+        id = `${id}-${Date.now().toString(36).slice(-4)}`;
+      }
+
+      const newItem: GalleryItem = {
+        id,
+        title,
+        creator,
+        mediaType: input.mediaType,
+        era: input.era,
+        yearLabel: input.yearLabel.trim() || String(input.yearNumeric || 2026),
+        yearNumeric: Number(input.yearNumeric) || 2026,
+        category,
+        location: location || "Arsip Kicchiev",
+        formatSpec: input.formatSpec.trim() || "Citra Arsip Digital",
+        sourceArchive: input.sourceArchive.trim() || "Koleksi Galeri Kicchiev",
+        callNumber,
+        rights: input.rights.trim() || "Koleksi Perpustakaan Kicchiev",
+        description,
+        bibliographicNotes:
+          input.bibliographicNotes.trim() ||
+          `Tercatat dalam Katalog Galeri Kicchiev (${callNumber}).`,
+        imageSrc: input.imageSrc?.trim() || undefined,
+        artworkMotif: input.artworkMotif || "reading-pavilion",
+        palette:
+          input.era === "bersejarah"
+            ? { bg: "#5B4A41", accent: "#AEDDBB", ink: "#F7FBF8" }
+            : { bg: "#385742", accent: "#AEDDBB", ink: "#F7FBF8" },
+        createdAt: Date.now(),
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        galleryItems: [newItem, ...prev.galleryItems],
+      }));
+
+      pushToast({
+        title: `Koleksi galeri "${newItem.title}" ditambahkan`,
+        description: `${newItem.mediaType.toUpperCase()} • ${newItem.callNumber}`,
+        tone: "mint",
+      });
+      return {
+        ok: true,
+        message: "Koleksi foto/citra berhasil diterbitkan ke Katalog Galeri.",
+        item: newItem,
+      };
+    },
+    [isAdmin, state.galleryItems, commitState, pushToast]
+  );
+
+  const updateGalleryItem = useCallback(
+    (itemId: string, input: NewGalleryInput): AddGalleryResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat mengedit koleksi galeri." };
+      }
+      const existing = state.galleryItems.find((g) => g.id === itemId);
+      if (!existing) {
+        return { ok: false, message: "Item galeri tidak ditemukan." };
+      }
+      const title = input.title.trim();
+      const creator = input.creator.trim();
+      const category = input.category.trim();
+      const callNumber = input.callNumber.trim();
+      const description = input.description.trim();
+
+      if (!title || !creator || !category || !callNumber || !description) {
+        return { ok: false, message: "Lengkapi seluruh bidang wajib bibliografi." };
+      }
+
+      const nextImageSrc = input.imageSrc?.trim() || undefined;
+      if (existing.imageSrc && existing.imageSrc !== nextImageSrc) {
+        void deleteMediaBlob(existing.imageSrc);
+      }
+
+      const updated: GalleryItem = {
+        ...existing,
+        title,
+        creator,
+        mediaType: input.mediaType,
+        era: input.era,
+        yearLabel: input.yearLabel.trim() || String(input.yearNumeric || existing.yearNumeric),
+        yearNumeric: Number(input.yearNumeric) || existing.yearNumeric,
+        category,
+        location: input.location.trim() || existing.location,
+        formatSpec: input.formatSpec.trim() || existing.formatSpec,
+        sourceArchive: input.sourceArchive.trim() || existing.sourceArchive,
+        callNumber,
+        rights: input.rights.trim() || existing.rights,
+        description,
+        bibliographicNotes:
+          input.bibliographicNotes.trim() || existing.bibliographicNotes,
+        imageSrc: nextImageSrc,
+        artworkMotif: input.artworkMotif || existing.artworkMotif,
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        galleryItems: prev.galleryItems.map((g) => (g.id === itemId ? updated : g)),
+      }));
+
+      pushToast({
+        title: `Galeri "${updated.title}" diperbarui`,
+        description: updated.callNumber,
+        tone: "mint",
+      });
+      return { ok: true, message: "Koleksi galeri berhasil diperbarui.", item: updated };
+    },
+    [isAdmin, state.galleryItems, commitState, pushToast]
+  );
+
+  const deleteGalleryItem = useCallback(
+    (itemId: string): ActionResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat menghapus item galeri." };
+      }
+      const existing = state.galleryItems.find((g) => g.id === itemId);
+      if (!existing) return { ok: false, message: "Item galeri tidak ditemukan." };
+      void deleteMediaBlob(existing.imageSrc);
+
+      commitState((prev) => ({
+        ...prev,
+        galleryItems: prev.galleryItems.filter((g) => g.id !== itemId),
+      }));
+      pushToast({
+        title: `Item galeri "${existing.title}" dihapus`,
+        tone: "choco",
+      });
+      return { ok: true, message: "Koleksi galeri berhasil dihapus." };
+    },
+    [isAdmin, state.galleryItems, commitState, pushToast]
+  );
+
+  // --- ASK LIBRARIAN & USER REPORTS ---
+  const submitLibrarianTicket = useCallback(
+    (input: NewLibrarianTicketInput): SubmitTicketResult => {
+      const senderName =
+        currentUser?.name || input.senderName.trim() || "Pengunjung Kicchiev";
+      const senderEmail =
+        currentUser?.email || input.senderEmail.trim() || "tamu@kicchiev.id";
+      const subject = input.subject.trim();
+      const message = input.message.trim();
+
+      if (subject.length < 4 || message.length < 8) {
+        return {
+          ok: false,
+          message: "Isi subjek (min. 4 karakter) dan pesan/pertanyaan (min. 8 karakter).",
+        };
+      }
+
+      const now = Date.now();
+      const newTicket: LibrarianTicket = {
+        id: makeId("ticket"),
+        userId: currentUser?.id ?? null,
+        senderName,
+        senderEmail,
+        category: input.category,
+        subject,
+        message,
+        relatedItemTitle: input.relatedItemTitle?.trim() || undefined,
+        status: "menunggu",
+        createdAt: now,
+      };
+
+      const isReport =
+        input.category === "Laporan Pengguna" ||
+        input.category === "Keamanan & Akun";
+
+      const adminNotif: NotificationItem = {
+        id: makeId("notif-adm-tkt"),
+        userId: ADMIN_USER_ID,
+        type: isReport ? "admin_user_report" : "admin_librarian_question",
+        bookId: newTicket.id,
+        bookTitle: isReport
+          ? `Laporan Pengguna • ${senderName}`
+          : `Tanya Pustakawan • ${senderName}`,
+        message: `[${input.category}] ${subject}: "${message.slice(0, 100)}${
+          message.length > 100 ? "..." : ""
+        }"`,
+        createdAt: now,
+        read: false,
+        linkUrl: "/admin?tab=pesan",
+        severity: isReport ? "alert" : "warning",
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        librarianTickets: [newTicket, ...prev.librarianTickets],
+        notifications: [adminNotif, ...prev.notifications].slice(0, 120),
+      }));
+
+      pushToast({
+        title: isReport ? "Laporan dikirim ke Admin" : "Pertanyaan dikirim ke Pustakawan",
+        description: "Pesan Anda telah dicatat dan notifikasi dikirim ke tim Admin.",
+        tone: "mint",
+      });
+      return {
+        ok: true,
+        message: isReport
+          ? "Laporan Anda telah diterima Admin."
+          : "Pertanyaan terkirim ke Pustakawan!",
+        ticket: newTicket,
+      };
+    },
+    [currentUser, commitState, pushToast]
+  );
+
+  const replyLibrarianTicket = useCallback(
+    (ticketId: string, replyMessage: string): ActionResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat membalas pesan." };
+      }
+      const cleanReply = replyMessage.trim();
+      if (cleanReply.length < 4) {
+        return { ok: false, message: "Tuliskan balasan minimal 4 karakter." };
+      }
+      const target = state.librarianTickets.find((t) => t.id === ticketId);
+      if (!target) {
+        return { ok: false, message: "Tiket pertanyaan tidak ditemukan." };
+      }
+
+      const now = Date.now();
+      const adminName = currentUser?.name || "Admin Kicchiev";
+
+      commitState((prev) => {
+        const userNotif: NotificationItem[] = target.userId
+          ? [
+              {
+                id: makeId("notif-reply"),
+                userId: target.userId,
+                type: "librarian_reply",
+                bookId: target.id,
+                bookTitle: `Balasan Pustakawan • ${target.subject}`,
+                message: `${adminName}: "${cleanReply.slice(0, 120)}${
+                  cleanReply.length > 120 ? "..." : ""
+                }"`,
+                createdAt: now,
+                read: false,
+                linkUrl: "/tanya-pustakawan",
+                severity: "info",
+              },
+            ]
+          : [];
+
+        return {
+          ...prev,
+          librarianTickets: prev.librarianTickets.map((t) =>
+            t.id === ticketId
+              ? {
+                  ...t,
+                  status: "dibalas" as const,
+                  reply: {
+                    adminName,
+                    message: cleanReply,
+                    repliedAt: now,
+                  },
+                }
+              : t
+          ),
+          notifications: [...userNotif, ...prev.notifications].slice(0, 120),
+        };
+      });
+
+      pushToast({
+        title: "Balasan dikirim ke pengguna",
+        description: target.userId
+          ? `Notifikasi balasan dikirim ke ${target.senderName}.`
+          : "Status tiket diperbarui.",
+        tone: "mint",
+      });
+      return { ok: true, message: "Balasan berhasil dikirim." };
+    },
+    [isAdmin, state.librarianTickets, currentUser, commitState, pushToast]
+  );
+
+  const resolveLibrarianTicket = useCallback(
+    (ticketId: string): ActionResult => {
+      if (!isAdmin) {
+        return { ok: false, message: "Hanya admin yang dapat menutup tiket." };
+      }
+      commitState((prev) => ({
+        ...prev,
+        librarianTickets: prev.librarianTickets.map((t) =>
+          t.id === ticketId ? { ...t, status: "selesai" as const } : t
+        ),
+      }));
+      pushToast({ title: "Tiket ditandai selesai", tone: "choco" });
+      return { ok: true, message: "Tiket ditandai selesai." };
+    },
+    [isAdmin, commitState, pushToast]
+  );
+
   // --- BORROWING & QUEUE ---
   const borrowBook = useCallback(
     (bookId: string): ActionResult => {
@@ -690,6 +1182,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       const fresh = reconcileState(state, now).state;
       const userId = fresh.currentUserId!;
+      const borrowerName =
+        fresh.users.find((u) => u.id === userId)?.name || "Pembaca";
 
       const alreadyBorrowed = fresh.loans.some(
         (l) =>
@@ -737,13 +1231,46 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         } aktif selama 7 hari.`,
         createdAt: now,
         read: false,
+        linkUrl: `/baca/${bookId}`,
+        severity: "info",
       };
+
+      const remainingAfter = availability.availableCopies - 1;
+      const adminNotifs: NotificationItem[] = [
+        {
+          id: makeId("notif-adm-loan"),
+          userId: ADMIN_USER_ID,
+          type: "admin_loan_activity",
+          bookId,
+          bookTitle: `Peminjaman Baru • ${book.title}`,
+          message: `${borrowerName} meminjam Copy #${copyNumber}. Sisa tersedia: ${remainingAfter}/${book.totalCopies}.`,
+          createdAt: now,
+          read: false,
+          linkUrl: "/admin?tab=ringkasan",
+          severity: "info",
+        },
+      ];
+
+      if (remainingAfter === 0) {
+        adminNotifs.push({
+          id: makeId("notif-adm-stock"),
+          userId: ADMIN_USER_ID,
+          type: "admin_low_stock",
+          bookId,
+          bookTitle: `Stok Habis • ${book.title}`,
+          message: `Semua ${book.totalCopies} eksemplar "${book.title}" kini sedang dipinjam. Peminjam baru akan masuk antrean.`,
+          createdAt: now,
+          read: false,
+          linkUrl: `/buku/${bookId}`,
+          severity: "warning",
+        });
+      }
 
       commitState((prev) => ({
         ...prev,
         loans: [newLoan, ...prev.loans],
         queues: prev.queues.filter((q) => !(q.bookId === bookId && q.userId === userId)),
-        notifications: [notif, ...prev.notifications].slice(0, 80),
+        notifications: [...adminNotifs, notif, ...prev.notifications].slice(0, 120),
       }));
 
       pushToast({
@@ -777,6 +1304,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       const fresh = reconcileState(state, now).state;
       const userId = fresh.currentUserId!;
+      const borrowerName =
+        fresh.users.find((u) => u.id === userId)?.name || "Pembaca";
 
       const avail = computeBookAvailability(book, fresh.loans, fresh.queues, now);
       if (avail.availableCopies > 0) {
@@ -801,18 +1330,38 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const notif: NotificationItem = {
         id: makeId("notif-q"),
         userId,
-        type: "info",
+        type: "queue_joined",
         bookId,
         bookTitle: book.title,
         message: `Anda masuk antrean posisi #${position}. Akses otomatis aktif saat ada eksemplar yang kembali.`,
         createdAt: now,
         read: false,
+        linkUrl: "/rak-saya?tab=antrean",
+        severity: "info",
       };
+
+      const adminNotifs: NotificationItem[] =
+        position >= 2
+          ? [
+              {
+                id: makeId("notif-adm-q"),
+                userId: ADMIN_USER_ID,
+                type: "admin_low_stock",
+                bookId,
+                bookTitle: `Antrean Menumpuk • ${book.title}`,
+                message: `${borrowerName} masuk antrean #${position} untuk "${book.title}" (0/${book.totalCopies} tersedia). Pertimbangkan menambah eksemplar.`,
+                createdAt: now,
+                read: false,
+                linkUrl: `/admin?tab=buku&edit=${bookId}`,
+                severity: "warning",
+              },
+            ]
+          : [];
 
       commitState((prev) => ({
         ...prev,
         queues: [...prev.queues, entry],
-        notifications: [notif, ...prev.notifications].slice(0, 80),
+        notifications: [...adminNotifs, notif, ...prev.notifications].slice(0, 120),
       }));
 
       pushToast({
@@ -851,7 +1400,35 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const target = state.loans.find((l) => l.id === loanId);
       if (!target) return { ok: false, message: "Data peminjaman tidak ditemukan." };
       const book = getBookFromList(state.books, target.bookId);
+      const borrowerName =
+        state.users.find((u) => u.id === target.userId)?.name || "Pembaca";
       const now = Date.now();
+
+      const userReturnNotif: NotificationItem = {
+        id: makeId("notif-ret"),
+        userId: target.userId,
+        type: "book_returned",
+        bookId: target.bookId,
+        bookTitle: book?.title || target.bookId,
+        message: `Pengembalian Copy #${target.copyNumber} tercatat. Terima kasih telah mengembalikan tepat waktu!`,
+        createdAt: now,
+        read: false,
+        linkUrl: "/rak-saya?tab=riwayat",
+        severity: "info",
+      };
+
+      const adminReturnNotif: NotificationItem = {
+        id: makeId("notif-adm-ret"),
+        userId: ADMIN_USER_ID,
+        type: "admin_loan_activity",
+        bookId: target.bookId,
+        bookTitle: `Pengembalian Buku • ${book?.title || target.bookId}`,
+        message: `${borrowerName} mengembalikan Copy #${target.copyNumber}. Eksemplar kembali tersedia / diproses ke antrean.`,
+        createdAt: now,
+        read: false,
+        linkUrl: "/admin?tab=ringkasan",
+        severity: "info",
+      };
 
       commitState((prev) => ({
         ...prev,
@@ -859,6 +1436,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           l.id === loanId
             ? { ...l, status: "returned" as const, returnedAt: now }
             : l
+        ),
+        notifications: [adminReturnNotif, userReturnNotif, ...prev.notifications].slice(
+          0,
+          120
         ),
       }));
 
@@ -871,7 +1452,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: "Buku berhasil dikembalikan." };
     },
-    [state.loans, state.books, commitState, pushToast]
+    [state.loans, state.books, state.users, commitState, pushToast]
   );
 
   // --- REVIEWS ---
@@ -895,8 +1476,26 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const hasBorrowed = state.loans.some(
         (l) => l.bookId === payload.bookId && l.userId === user.id
       );
+      const book = getBookFromList(state.books, payload.bookId);
+      const now = Date.now();
 
       commitState((prev) => {
+        const adminRevNotif: NotificationItem = {
+          id: makeId("notif-adm-rev"),
+          userId: ADMIN_USER_ID,
+          type: "admin_new_review",
+          bookId: payload.bookId,
+          bookTitle: `Ulasan Baru (${payload.rating}★) • ${book?.title || payload.bookId}`,
+          message: `${user.name} memberi ${payload.rating}★: "${title}" — ${comment.slice(
+            0,
+            80
+          )}${comment.length > 80 ? "..." : ""}`,
+          createdAt: now,
+          read: false,
+          linkUrl: `/buku/${payload.bookId}#ulasan`,
+          severity: payload.rating <= 2 ? "warning" : "info",
+        };
+
         const existingIndex = prev.reviews.findIndex(
           (r) => r.bookId === payload.bookId && r.userId === user.id
         );
@@ -908,10 +1507,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             ratingLabel: RATING_META[payload.rating].label,
             title,
             comment,
-            createdAt: Date.now(),
+            createdAt: now,
             verifiedBorrower: hasBorrowed || updated[existingIndex].verifiedBorrower,
           };
-          return { ...prev, reviews: updated };
+          return {
+            ...prev,
+            reviews: updated,
+            notifications: [adminRevNotif, ...prev.notifications].slice(0, 120),
+          };
         }
 
         const newReview: Review = {
@@ -923,11 +1526,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           ratingLabel: RATING_META[payload.rating].label,
           title,
           comment,
-          createdAt: Date.now(),
+          createdAt: now,
           verifiedBorrower: hasBorrowed,
           helpfulUserIds: [],
         };
-        return { ...prev, reviews: [newReview, ...prev.reviews] };
+        return {
+          ...prev,
+          reviews: [newReview, ...prev.reviews],
+          notifications: [adminRevNotif, ...prev.notifications].slice(0, 120),
+        };
       });
 
       pushToast({
@@ -937,7 +1544,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: "Ulasan Anda telah dipublikasikan." };
     },
-    [state.currentUserId, state.users, state.loans, commitState, pushToast]
+    [state.currentUserId, state.users, state.loans, state.books, commitState, pushToast]
   );
 
   const deleteReview = useCallback(
@@ -1106,7 +1713,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     hydrated,
     state,
     books: state.books,
+    galleryItems: state.galleryItems,
+    librarianTickets: state.librarianTickets,
     categories,
+    galleryCategories,
     currentUser,
     isAdmin,
     toasts,
@@ -1115,10 +1725,17 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     login,
     register,
     logout,
+    reportUnauthorizedAccess,
     addBook,
     updateBook,
     deleteBook,
     adminReleaseLoan,
+    addGalleryItem,
+    updateGalleryItem,
+    deleteGalleryItem,
+    submitLibrarianTicket,
+    replyLibrarianTicket,
+    resolveLibrarianTicket,
     borrowBook,
     joinQueue,
     cancelQueue,
@@ -1132,6 +1749,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     markAllNotificationsRead,
     runReconcileNow,
     getBookById,
+    getGalleryItemById,
     getBookAvailability,
     getBookRatingStats,
     getUserBookStatus,
